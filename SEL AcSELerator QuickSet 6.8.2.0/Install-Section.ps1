@@ -1,6 +1,6 @@
 [String]$logFile     = "C:\distrib\logs\SEL_AcSELerator_QuickSet_6.8.2.0_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
 [String]$installer   = "$($adtSession.DirFiles)\Install.exe"
-[String]$installArgs = '/S SEL5030ALL AGREEEULA AGREEEAR'
+[String]$installArgs = 'S SEL5030ALL AGREEEULA AGREEEAR'
 [String]$brandKey    = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\SEL_AcSELerator_Quickset_6.8.2.0_v1.0'
 
 Function Write-InstallLog {
