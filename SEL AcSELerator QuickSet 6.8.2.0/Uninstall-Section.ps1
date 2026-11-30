@@ -29,7 +29,7 @@ Write-UninstallLog "==========================================="
 
 Try {
     ForEach ($appName in $appNames) {
-        $apps = Get-ADTApplication -Name $appName -NameMatch 'Exact'
+        $apps = Get-ADTApplication -Name $appName -NameMatch 'Exact' | Sort-Object -Property WindowsInstaller
 
         If (-not $apps) {
             Write-UninstallLog "[$appName] not found. Skipping." -Level 'WARN'
@@ -41,33 +41,34 @@ Try {
 
             If ($app.WindowsInstaller) {
                 $file = 'msiexec.exe'
-                $args = "/x $($app.ProductCode) /qn /norestart"
+                $productCode = $app.ProductCode.ToString().Trim('{}')
+                $arguments = "/x {$productCode} /qn /norestart"
             } Else {
                 $cmd = If ($app.QuietUninstallString) { $app.QuietUninstallString } Else { $app.UninstallString }
 
                 If ($cmd -match '^"([^"]+)"\s*(.*)$') {
                     $file = $Matches[1]
-                    $args = $Matches[2].Trim()
+                    $arguments = $Matches[2].Trim()
                 } ElseIf ($cmd -match '^(.+?\.exe)\s*(.*)$') {
                     $file = $Matches[1]
-                    $args = $Matches[2].Trim()
+                    $arguments = $Matches[2].Trim()
                 } Else {
                     Throw "Could not read uninstall string for [$($app.DisplayName)]: [$cmd]"
                 }
 
                 If (-not $app.QuietUninstallString) {
-                    $args = "$args /S".Trim()
+                    $arguments = "$arguments /S".Trim()
                 }
             }
 
-            Write-UninstallLog "Launching: [$file] $args"
+            Write-UninstallLog "Launching: [$file] $arguments"
             $processParams = @{
                 FilePath        = $file
                 WindowStyle     = 'Hidden'
                 PassThru        = $true
                 IgnoreExitCodes = '*'
             }
-            If ($args) { $processParams.ArgumentList = $args }
+            If ($arguments) { $processParams.ArgumentList = $arguments }
 
             $result = Start-ADTProcess @processParams
 
