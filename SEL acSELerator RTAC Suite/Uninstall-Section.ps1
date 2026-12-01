@@ -19,60 +19,61 @@ Function Write-UninstallLog {
 }
 
 If (-not ('SelHmiDialog' -as [Type])) {
-    Add-Type -TypeDefinition @'
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Text;
-
-public static class SelHmiDialog
-{
-    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassName(IntPtr hWnd, StringBuilder className, int maxCount);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
-
-    [DllImport("user32.dll")]
-    public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-
-    public static List<IntPtr> GetDialogs(int processId)
-    {
-        List<IntPtr> dialogs = new List<IntPtr>();
-        EnumWindows(delegate (IntPtr hWnd, IntPtr lParam)
-        {
-            uint windowProcessId;
-            GetWindowThreadProcessId(hWnd, out windowProcessId);
-            if (windowProcessId == (uint)processId)
-            {
-                StringBuilder className = new StringBuilder(256);
-                GetClassName(hWnd, className, className.Capacity);
-                if (className.ToString() == "#32770")
-                {
-                    dialogs.Add(hWnd);
-                }
-            }
-            return true;
-        }, IntPtr.Zero);
-        return dialogs;
-    }
-
-    public static string GetTitle(IntPtr hWnd)
-    {
-        StringBuilder text = new StringBuilder(512);
-        GetWindowText(hWnd, text, text.Capacity);
-        return text.ToString();
-    }
-}
-'@
+    [String[]]$selHmiDialogCode = @(
+        'using System;'
+        'using System.Collections.Generic;'
+        'using System.Runtime.InteropServices;'
+        'using System.Text;'
+        ''
+        'public static class SelHmiDialog'
+        '{'
+        '    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);'
+        ''
+        '    [DllImport("user32.dll")]'
+        '    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);'
+        ''
+        '    [DllImport("user32.dll")]'
+        '    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'
+        ''
+        '    [DllImport("user32.dll", CharSet = CharSet.Unicode)]'
+        '    private static extern int GetClassName(IntPtr hWnd, StringBuilder className, int maxCount);'
+        ''
+        '    [DllImport("user32.dll", CharSet = CharSet.Unicode)]'
+        '    private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);'
+        ''
+        '    [DllImport("user32.dll")]'
+        '    public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);'
+        ''
+        '    public static List<IntPtr> GetDialogs(int processId)'
+        '    {'
+        '        List<IntPtr> dialogs = new List<IntPtr>();'
+        '        EnumWindows(delegate (IntPtr hWnd, IntPtr lParam)'
+        '        {'
+        '            uint windowProcessId;'
+        '            GetWindowThreadProcessId(hWnd, out windowProcessId);'
+        '            if (windowProcessId == (uint)processId)'
+        '            {'
+        '                StringBuilder className = new StringBuilder(256);'
+        '                GetClassName(hWnd, className, className.Capacity);'
+        '                if (className.ToString() == "#32770")'
+        '                {'
+        '                    dialogs.Add(hWnd);'
+        '                }'
+        '            }'
+        '            return true;'
+        '        }, IntPtr.Zero);'
+        '        return dialogs;'
+        '    }'
+        ''
+        '    public static string GetTitle(IntPtr hWnd)'
+        '    {'
+        '        StringBuilder text = new StringBuilder(512);'
+        '        GetWindowText(hWnd, text, text.Capacity);'
+        '        return text.ToString();'
+        '    }'
+        '}'
+    )
+    Add-Type -TypeDefinition ($selHmiDialogCode -join [Environment]::NewLine)
 }
 
 Write-UninstallLog "==========================================="
