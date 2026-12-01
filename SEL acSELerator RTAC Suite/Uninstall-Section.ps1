@@ -3,7 +3,6 @@
 [String]$logFile    = "C:\distrib\logs\$($appTag)_Uninstall_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
 [String]$brandKey   = "HKLM:\SOFTWARE\ConsumersEnergy\Applications\$($appTag)_v1.0"
 [String[]]$appNames = @(
-    'RTAC HMI'
     'Diagram Builder'
     'Library Extension'
     'acSELerator RTAC'
@@ -29,6 +28,28 @@ Try {
     ForEach ($proc in $selProcs) {
         Write-UninstallLog "Stopping process: [$($proc.Name)] (PID $($proc.Id))."
         $proc | Stop-Process -Force -ErrorAction SilentlyContinue
+    }
+
+    $hmiApps = Get-ADTApplication | Where-Object { $_.UninstallString -like '*\hmi_runtimes\*' }
+
+    If (-not $hmiApps) {
+        Write-UninstallLog "[RTAC HMI Runtime] not found. Skipping." -Level 'WARN'
+    }
+
+    ForEach ($app in $hmiApps) {
+        Write-UninstallLog "Removing [$($app.DisplayName)] version [$($app.DisplayVersion)]."
+
+        If ($app.UninstallString -match '^"?([^"]+?\.exe)') {
+            $hmiDir = Split-Path -Path $Matches[1] -Parent
+
+            If ((Split-Path -Path $hmiDir -Leaf) -eq 'hmi_runtimes' -and (Test-Path -LiteralPath $hmiDir -PathType Container)) {
+                Write-UninstallLog "Removing folder: [$hmiDir]"
+                Remove-ADTFolder -Path $hmiDir
+            }
+        }
+
+        Write-UninstallLog "Removing ARP key: [$($app.PSPath -replace '^.*::','')]"
+        Remove-Item -LiteralPath $app.PSPath -Recurse -Force
     }
 
     ForEach ($appName in $appNames) {
