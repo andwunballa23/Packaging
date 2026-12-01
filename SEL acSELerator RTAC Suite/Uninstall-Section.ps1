@@ -18,6 +18,63 @@ Function Write-UninstallLog {
     Write-ADTLogEntry -Message $Message -Severity $severity
 }
 
+If (-not ('SelHmiDialog' -as [Type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class SelHmiDialog
+{
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hWnd, StringBuilder className, int maxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
+
+    [DllImport("user32.dll")]
+    public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    public static List<IntPtr> GetDialogs(int processId)
+    {
+        List<IntPtr> dialogs = new List<IntPtr>();
+        EnumWindows(delegate (IntPtr hWnd, IntPtr lParam)
+        {
+            uint windowProcessId;
+            GetWindowThreadProcessId(hWnd, out windowProcessId);
+            if (windowProcessId == (uint)processId)
+            {
+                StringBuilder className = new StringBuilder(256);
+                GetClassName(hWnd, className, className.Capacity);
+                if (className.ToString() == "#32770")
+                {
+                    dialogs.Add(hWnd);
+                }
+            }
+            return true;
+        }, IntPtr.Zero);
+        return dialogs;
+    }
+
+    public static string GetTitle(IntPtr hWnd)
+    {
+        StringBuilder text = new StringBuilder(512);
+        GetWindowText(hWnd, text, text.Capacity);
+        return text.ToString();
+    }
+}
+'@
+}
+
 Write-UninstallLog "==========================================="
 Write-UninstallLog "Starting SEL acSELerator RTAC Suite $appVersion uninstall."
 Write-UninstallLog "Running as: $env:USERNAME"
@@ -39,17 +96,55 @@ Try {
     ForEach ($app in $hmiApps) {
         Write-UninstallLog "Removing [$($app.DisplayName)] version [$($app.DisplayVersion)]."
 
-        If ($app.UninstallString -match '^"?([^"]+?\.exe)') {
-            $hmiDir = Split-Path -Path $Matches[1] -Parent
+        If ($app.UninstallString -notmatch '^"?([^"]+?\.exe)') {
+            Throw "Could not read uninstall string for [$($app.DisplayName)]: [$($app.UninstallString)]"
+        }
+        $hmiExe  = $Matches[1]
+        $hmiDir  = Split-Path -Path $hmiExe -Parent
+        $hmiArgs = "/S _?=$hmiDir"
 
-            If ((Split-Path -Path $hmiDir -Leaf) -eq 'hmi_runtimes' -and (Test-Path -LiteralPath $hmiDir -PathType Container)) {
-                Write-UninstallLog "Removing folder: [$hmiDir]"
-                Remove-ADTFolder -Path $hmiDir
+        Write-UninstallLog "Launching: [$hmiExe] $hmiArgs"
+        $hmiProc = Start-Process -FilePath $hmiExe -ArgumentList $hmiArgs -PassThru
+        $null = $hmiProc.Handle
+
+        $answered = @{}
+        $timeout  = (Get-Date).AddMinutes(10)
+        While (-not $hmiProc.HasExited -and (Get-Date) -lt $timeout) {
+            ForEach ($hwnd in [SelHmiDialog]::GetDialogs($hmiProc.Id)) {
+                $key = $hwnd.ToInt64()
+                If (-not $answered.ContainsKey($key)) {
+                    Write-UninstallLog "Answering Yes to prompt: [$([SelHmiDialog]::GetTitle($hwnd))]"
+                    $null = [SelHmiDialog]::PostMessage($hwnd, 0x0111, [IntPtr]6, [IntPtr]::Zero)
+                    $answered[$key] = 1
+                } ElseIf ($answered[$key] -eq 1) {
+                    Write-UninstallLog "Answering OK to prompt: [$([SelHmiDialog]::GetTitle($hwnd))]"
+                    $null = [SelHmiDialog]::PostMessage($hwnd, 0x0111, [IntPtr]1, [IntPtr]::Zero)
+                    $answered[$key] = 2
+                }
             }
+            Start-Sleep -Seconds 1
         }
 
-        Write-UninstallLog "Removing ARP key: [$($app.PSPath -replace '^.*::','')]"
-        Remove-Item -LiteralPath $app.PSPath -Recurse -Force
+        If (-not $hmiProc.HasExited) {
+            $hmiProc | Stop-Process -Force -ErrorAction SilentlyContinue
+            Throw "[$($app.DisplayName)] uninstall did not finish within 10 minutes."
+        }
+
+        $hmiProc.WaitForExit()
+        Write-UninstallLog "[$($app.DisplayName)] exit code: [$($hmiProc.ExitCode)]"
+
+        If ($hmiProc.ExitCode -ne 0) {
+            Throw "[$($app.DisplayName)] uninstall exited with code: [$($hmiProc.ExitCode)]"
+        }
+
+        If (Test-Path -LiteralPath $app.PSPath) {
+            Throw "[$($app.DisplayName)] is still in Add/Remove Programs after uninstall."
+        }
+
+        If ((Split-Path -Path $hmiDir -Leaf) -eq 'hmi_runtimes' -and (Test-Path -LiteralPath $hmiDir -PathType Container)) {
+            Write-UninstallLog "Removing leftover uninstaller folder: [$hmiDir]"
+            Remove-ADTFolder -Path $hmiDir
+        }
     }
 
     ForEach ($appName in $appNames) {
