@@ -1,8 +1,8 @@
-[String]$logFile      = "C:\distrib\logs\Basler_BESTCOMS_DECS400_20100_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
-[String]$setupLogFile = "C:\distrib\logs\Basler_BESTCOMS_DECS400_20100_Setup_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+[String]$logFile      = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+[String]$setupLogFile = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Setup_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
 [String]$installer    = "$($adtSession.DirFiles)\BESTCOMS_DECS400_20100.exe"
 [String]$installArgs  = "-s -norestart -f:`"$setupLogFile`""
-[String]$brandKey     = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_DECS400_20100_v1.0'
+[String]$brandKey     = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'
 
 Function Write-InstallLog {
     Param(
@@ -15,7 +15,7 @@ Function Write-InstallLog {
 }
 
 Write-InstallLog "==========================================="
-Write-InstallLog "Starting Basler BESTCOMS DECS-400 20100 install."
+Write-InstallLog "Starting Basler BESTCOMS for DECS400 2.1.0.307 install."
 Write-InstallLog "Running as: $env:USERNAME"
 Write-InstallLog "Source files: $($adtSession.DirFiles)"
 Write-InstallLog "==========================================="
@@ -39,12 +39,12 @@ Try {
 
     $now = Get-Date
     Write-InstallLog "Writing branding key: [$brandKey]"
-    Set-ADTRegistryKey -Key $brandKey -Name 'ProductName'      -Value 'Basler_BESTCOMS_DECS400_20100_v1.0' -Type String
-    Set-ADTRegistryKey -Key $brandKey -Name 'ProductVersion'   -Value '20100'                              -Type String
-    Set-ADTRegistryKey -Key $brandKey -Name 'InstallationDate' -Value $now.ToShortDateString()             -Type String
-    Set-ADTRegistryKey -Key $brandKey -Name 'InstallationTime' -Value $now.ToShortTimeString()             -Type String
+    Set-ADTRegistryKey -Key $brandKey -Name 'ProductName'      -Value 'Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'  -Type String
+    Set-ADTRegistryKey -Key $brandKey -Name 'ProductVersion'   -Value '2.1.0.307'                                   -Type String
+    Set-ADTRegistryKey -Key $brandKey -Name 'InstallationDate' -Value $now.ToShortDateString()                      -Type String
+    Set-ADTRegistryKey -Key $brandKey -Name 'InstallationTime' -Value $now.ToShortTimeString()                      -Type String
 
-    Write-InstallLog "Basler BESTCOMS DECS-400 20100 install completed successfully."
+    Write-InstallLog "Basler BESTCOMS for DECS400 2.1.0.307 install completed successfully."
     Write-InstallLog "==========================================="
 
 } Catch {

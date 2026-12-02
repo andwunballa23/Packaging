@@ -1,8 +1,8 @@
-[String]$logFile        = "C:\distrib\logs\Basler_BESTCOMS_DECS400_20100_Uninstall_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
-[String]$setupLogFile   = "C:\distrib\logs\Basler_BESTCOMS_DECS400_20100_Setup_Uninstall_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+[String]$logFile        = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Uninstall_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+[String]$setupLogFile   = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Setup_Uninstall_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
 [String]$installer      = "$($adtSession.DirFiles)\BESTCOMS_DECS400_20100.exe"
 [String]$uninstallArgs  = "-s -m:uninstall -norestart -f:`"$setupLogFile`""
-[String]$brandKey       = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_DECS400_20100_v1.0'
+[String]$brandKey       = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'
 
 Function Write-UninstallLog {
     Param(
@@ -15,7 +15,7 @@ Function Write-UninstallLog {
 }
 
 Write-UninstallLog "==========================================="
-Write-UninstallLog "Starting Basler BESTCOMS DECS-400 20100 uninstall."
+Write-UninstallLog "Starting Basler BESTCOMS for DECS400 2.1.0.307 uninstall."
 Write-UninstallLog "Running as: $env:USERNAME"
 Write-UninstallLog "==========================================="
 
@@ -39,7 +39,7 @@ Try {
     Write-UninstallLog "Removing branding key: [$brandKey]"
     Remove-ADTRegistryKey -Key $brandKey
 
-    Write-UninstallLog "Basler BESTCOMS DECS-400 20100 uninstall completed successfully."
+    Write-UninstallLog "Basler BESTCOMS for DECS400 2.1.0.307 uninstall completed successfully."
     Write-UninstallLog "==========================================="
 
 } Catch {
