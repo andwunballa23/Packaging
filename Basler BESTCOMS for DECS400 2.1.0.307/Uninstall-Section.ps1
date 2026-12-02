@@ -2,6 +2,7 @@
 [String]$msiLogFile = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_MSI_Uninstall_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
 [String]$installer  = "$($adtSession.DirFiles)\Package_x64.msi"
 [String]$brandKey   = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'
+[String]$arpKey     = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Basler_BESTCOMS_for_DECS400_2.1.0.307'
 
 Function Write-UninstallLog {
     Param(
@@ -39,6 +40,9 @@ Try {
     If ($result.ExitCode -eq 3010) {
         Write-UninstallLog "Uninstall returned 3010 (reboot required, suppressed)." -Level 'WARN'
     }
+
+    Write-UninstallLog "Removing Add/Remove Programs entry: [$arpKey]"
+    Remove-ADTRegistryKey -Key $arpKey -Recurse
 
     Write-UninstallLog "Removing branding key: [$brandKey]"
     Remove-ADTRegistryKey -Key $brandKey
