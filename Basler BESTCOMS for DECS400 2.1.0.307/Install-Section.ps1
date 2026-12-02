@@ -3,6 +3,7 @@
 [String]$installer  = "$($adtSession.DirFiles)\Package_x64.msi"
 [String]$cabFile    = "$($adtSession.DirFiles)\MediaAll.cab"
 [String]$brandKey   = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'
+[String]$arpKey     = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Basler_BESTCOMS_for_DECS400_2.1.0.307'
 
 Function Write-InstallLog {
     Param(
@@ -40,6 +41,22 @@ Try {
     If ($result.ExitCode -eq 3010) {
         Write-InstallLog "Installer returned 3010 (reboot required, suppressed)." -Level 'WARN'
     }
+
+    $productCode = (Get-ADTMsiTableProperty -LiteralPath $installer -Table 'Property').ProductCode
+    If (-not $productCode) {
+        Throw "Could not read ProductCode from: [$installer]"
+    }
+    Write-InstallLog "MSI ProductCode: [$productCode]"
+
+    Write-InstallLog "Registering in Add/Remove Programs: [$arpKey]"
+    Set-ADTRegistryKey -Key $arpKey -Name 'DisplayName'          -Value 'BESTCOMS for DECS400 64-bit (v2.1.0)'                                        -Type String
+    Set-ADTRegistryKey -Key $arpKey -Name 'DisplayVersion'       -Value '2.1.0.307'                                                                   -Type String
+    Set-ADTRegistryKey -Key $arpKey -Name 'Publisher'            -Value 'Basler Electric'                                                             -Type String
+    Set-ADTRegistryKey -Key $arpKey -Name 'UninstallString'      -Value "MsiExec.exe /X$productCode BEINGRUNFROMGUI=1 REBOOT=ReallySuppress"          -Type String
+    Set-ADTRegistryKey -Key $arpKey -Name 'QuietUninstallString' -Value "MsiExec.exe /X$productCode /qn BEINGRUNFROMGUI=1 REBOOT=ReallySuppress"      -Type String
+    Set-ADTRegistryKey -Key $arpKey -Name 'NoModify'             -Value 1                                                                             -Type DWord
+    Set-ADTRegistryKey -Key $arpKey -Name 'NoRepair'             -Value 1                                                                             -Type DWord
+    Set-ADTRegistryKey -Key $arpKey -Name 'InstallDate'          -Value (Get-Date -Format 'yyyyMMdd')                                                 -Type String
 
     $now = Get-Date
     Write-InstallLog "Writing branding key: [$brandKey]"
