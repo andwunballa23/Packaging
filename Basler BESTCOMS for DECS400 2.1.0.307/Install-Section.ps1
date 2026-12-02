@@ -1,8 +1,8 @@
-[String]$logFile      = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
-[String]$setupLogFile = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Setup_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
-[String]$installer    = "$($adtSession.DirFiles)\BESTCOMS_DECS400_20100.exe"
-[String]$installArgs  = "-s -norestart -f:`"$setupLogFile`""
-[String]$brandKey     = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'
+[String]$logFile    = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+[String]$msiLogFile = "C:\distrib\logs\Basler_BESTCOMS_for_DECS400_2.1.0.307_MSI_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+[String]$installer  = "$($adtSession.DirFiles)\Package_x64.msi"
+[String]$cabFile    = "$($adtSession.DirFiles)\MediaAll.cab"
+[String]$brandKey   = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Basler_BESTCOMS_for_DECS400_2.1.0.307_v1.0'
 
 Function Write-InstallLog {
     Param(
@@ -24,13 +24,17 @@ Try {
     If (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
         Throw "Installer not found: [$installer]"
     }
+    If (-not (Test-Path -LiteralPath $cabFile -PathType Leaf)) {
+        Throw "Cab file not found: [$cabFile]"
+    }
 
-    Write-InstallLog "Launching: [$installer] $installArgs"
-    $result = Start-ADTProcess -FilePath $installer -ArgumentList $installArgs -WorkingDirectory $adtSession.DirFiles -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
+    [String]$arguments = "/i `"$installer`" /qn REBOOT=ReallySuppress /L*v `"$msiLogFile`""
+    Write-InstallLog "Launching: [msiexec.exe] $arguments"
+    $result = Start-ADTProcess -FilePath 'msiexec.exe' -ArgumentList $arguments -WorkingDirectory $adtSession.DirFiles -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
     Write-InstallLog "Installer exit code: [$($result.ExitCode)]"
 
     If ($result.ExitCode -ne 0 -and $result.ExitCode -ne 3010) {
-        Throw "Installer exited with code: [$($result.ExitCode)]. See setup log: [$setupLogFile]"
+        Throw "Installer exited with code: [$($result.ExitCode)]. See MSI log: [$msiLogFile]"
     }
 
     If ($result.ExitCode -eq 3010) {
