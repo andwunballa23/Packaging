@@ -28,7 +28,7 @@ Try {
         Throw "Cab file not found: [$cabFile]"
     }
 
-    [String]$arguments = "/i `"$installer`" /qn REBOOT=ReallySuppress /L*v `"$msiLogFile`""
+    [String]$arguments = "/i `"$installer`" /qn BEINGRUNFROMGUI=1 REBOOT=ReallySuppress /L*v `"$msiLogFile`""
     Write-InstallLog "Launching: [msiexec.exe] $arguments"
     $result = Start-ADTProcess -FilePath 'msiexec.exe' -ArgumentList $arguments -WorkingDirectory $adtSession.DirFiles -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
     Write-InstallLog "Installer exit code: [$($result.ExitCode)]"
