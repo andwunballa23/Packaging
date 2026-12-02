@@ -13,12 +13,12 @@ Function Write-UninstallLog {
 }
 
 Write-UninstallLog "==========================================="
-Write-UninstallLog "Starting FLEXIM FluxDiag 2.10.0 uninstall."
+Write-UninstallLog "Starting FLEXIM FluxDiag 2.10.0 and FluxDiag Reader 2.40.1 uninstall."
 Write-UninstallLog "Running as: $env:USERNAME"
 Write-UninstallLog "==========================================="
 
 Try {
-    $apps = Get-ADTApplication -Name $appName -NameMatch 'Contains' | Where-Object { $_.DisplayName -notmatch 'Reader' } | Sort-Object -Property WindowsInstaller
+    $apps = Get-ADTApplication -Name $appName -NameMatch 'Contains' | Sort-Object -Property WindowsInstaller
 
     If (-not $apps) {
         Write-UninstallLog "[$appName] not found. Skipping." -Level 'WARN'
@@ -70,7 +70,7 @@ Try {
     Write-UninstallLog "Removing branding key: [$brandKey]"
     Remove-ADTRegistryKey -Key $brandKey
 
-    Write-UninstallLog "FLEXIM FluxDiag 2.10.0 uninstall completed successfully."
+    Write-UninstallLog "FLEXIM FluxDiag 2.10.0 and FluxDiag Reader 2.40.1 uninstall completed successfully."
     Write-UninstallLog "==========================================="
 
 } Catch {
