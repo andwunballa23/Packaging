@@ -24,6 +24,20 @@ Try {
         Throw "Installer not found: [$installer]"
     }
 
+    $certFiles = @(Get-ChildItem -LiteralPath $adtSession.DirFiles -File | Where-Object { $_.Name -like 'Elatec*.cer' })
+    If ($certFiles.Count -eq 0) {
+        Throw "Elatec driver certificate not found in: [$($adtSession.DirFiles)]"
+    }
+
+    ForEach ($certFile in $certFiles) {
+        Write-InstallLog "Adding certificate to TrustedPublisher: [$($certFile.FullName)]"
+        $certResult = Start-ADTProcess -FilePath 'certutil.exe' -ArgumentList "-addstore -f TrustedPublisher `"$($certFile.FullName)`"" -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
+        Write-InstallLog "certutil exit code: [$($certResult.ExitCode)]"
+        If ($certResult.ExitCode -ne 0) {
+            Throw "Could not add certificate: [$($certFile.Name)]. Exit code: [$($certResult.ExitCode)]"
+        }
+    }
+
     $msiInfo = Get-ADTMsiTableProperty -LiteralPath $installer -Table 'Property'
     [String]$productCode = $msiInfo.ProductCode
     If (-not $productCode) {
