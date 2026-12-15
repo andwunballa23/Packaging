@@ -51,9 +51,13 @@ Try {
         If ("$($driverApp.UninstallString)" -match '^"?(.+?\.exe)"?\s+(.+)$') {
             [String]$driverFile = $Matches[1]
             [String]$driverArgs = "$($Matches[2].Trim()) /S"
-            Write-UninstallLog "Removing [$($driverApp.DisplayName)]: [$driverFile] $driverArgs"
-            $driverResult = Start-ADTProcess -FilePath $driverFile -ArgumentList $driverArgs -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
-            Write-UninstallLog "Driver package exit code: [$($driverResult.ExitCode)]"
+            If ($driverArgs -match '([A-Za-z]:\\[^"]+?\.inf)' -and (Test-Path -LiteralPath $Matches[1])) {
+                Write-UninstallLog "Removing [$($driverApp.DisplayName)]: [$driverFile] $driverArgs"
+                $driverResult = Start-ADTProcess -FilePath $driverFile -ArgumentList $driverArgs -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
+                Write-UninstallLog "Driver package exit code: [$($driverResult.ExitCode)]"
+            } Else {
+                Write-UninstallLog "Driver files for [$($driverApp.DisplayName)] are already gone."
+            }
         }
     }
 
@@ -72,6 +76,18 @@ Try {
                 Throw "Could not remove driver [$driverInf]. Exit code: [$($driverResult.ExitCode)]"
             }
         }
+    }
+
+    $driverLeft = (& pnputil.exe /enum-drivers | Out-String) -match 'Provider Name:\s+Elatec'
+    If ($driverLeft) {
+        Throw "Elatec driver is still in the driver store."
+    }
+
+    $arpRoots = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+    $driverEntries = Get-ChildItem -LiteralPath $arpRoots | Where-Object { "$($_.GetValue('DisplayName'))" -like 'Windows Driver Package - Elatec*' }
+    ForEach ($driverEntry in $driverEntries) {
+        Write-UninstallLog "Removing leftover Programs and Features entry: [$($driverEntry.Name)]"
+        Remove-Item -LiteralPath $driverEntry.PSPath -Recurse -Force -ErrorAction Stop
     }
 
     Write-UninstallLog "Removing branding key: [$brandKey]"
