@@ -51,7 +51,7 @@ Try {
         If ("$($driverApp.UninstallString)" -match '^"?(.+?\.exe)"?\s+(.+)$') {
             [String]$driverFile = $Matches[1]
             [String]$driverArgs = "$($Matches[2].Trim()) /S"
-            If ($driverArgs -match '([A-Za-z]:\\[^"]+?\.inf)' -and (Test-Path -LiteralPath $Matches[1])) {
+            If ($driverArgs -match '([A-Za-z]:\\[^"]+\.inf)' -and (Test-Path -LiteralPath $Matches[1])) {
                 Write-UninstallLog "Removing [$($driverApp.DisplayName)]: [$driverFile] $driverArgs"
                 $driverResult = Start-ADTProcess -FilePath $driverFile -ArgumentList $driverArgs -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
                 Write-UninstallLog "Driver package exit code: [$($driverResult.ExitCode)]"
