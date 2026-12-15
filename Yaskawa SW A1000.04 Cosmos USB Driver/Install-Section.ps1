@@ -2,7 +2,7 @@
 [String]$msiLogFile = "C:\distrib\logs\Yaskawa_SW_A1000.04_Cosmos_USB_Driver_MSI_Install_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
 [String]$installer  = "$($adtSession.DirFiles)\setup.msi"
 [String]$driverInf  = "$($adtSession.DirFiles)\CpUSB64.inf"
-[String]$driverCat  = "$($adtSession.DirFiles)\cpusb64.cat"
+[String]$appExe     = "${env:ProgramFiles(x86)}\Yaskawa\DriveWizard iQpump\YDWIQP.exe"
 [String]$brandKey   = 'HKLM:\SOFTWARE\ConsumersEnergy\Applications\Yaskawa_SW_A1000.04_Cosmos_USB_Driver_v1.0'
 
 Function Write-InstallLog {
@@ -28,14 +28,26 @@ Try {
     If (-not (Test-Path -LiteralPath $driverInf -PathType Leaf)) {
         Throw "Driver not found: [$driverInf]"
     }
-    If (-not (Test-Path -LiteralPath $driverCat -PathType Leaf)) {
-        Throw "Driver catalog not found: [$driverCat]"
+
+    $certFiles = @(Get-ChildItem -LiteralPath $adtSession.DirFiles -File | Where-Object { $_.Name -like 'Yaskawa*.cer' })
+    If ($certFiles.Count -lt 3) {
+        Throw "Expected 3 Yaskawa certificates in [$($adtSession.DirFiles)] but found [$($certFiles.Count)]."
+    }
+
+    ForEach ($certFile in $certFiles) {
+        Write-InstallLog "Adding certificate to TrustedPublisher: [$($certFile.Name)]"
+        $certResult = Start-ADTProcess -FilePath 'certutil.exe' -ArgumentList "-addstore -f TrustedPublisher `"$($certFile.FullName)`"" -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
+        Write-InstallLog "certutil exit code: [$($certResult.ExitCode)]"
+        If ($certResult.ExitCode -ne 0) {
+            Throw "Could not add certificate: [$($certFile.Name)]. Exit code: [$($certResult.ExitCode)]"
+        }
     }
 
     $msiInfo = Get-ADTMsiTableProperty -LiteralPath $installer -Table 'Property'
     [String]$productCode = $msiInfo.ProductCode
-    If (-not $productCode) {
-        Throw "Could not read ProductCode from: [$installer]"
+    [String]$realCode = $msiInfo.ProductCodeInherited
+    If (-not $productCode -or -not $realCode) {
+        Throw "Could not read the product codes from: [$installer]"
     }
     Write-InstallLog "MSI: [$($msiInfo.ProductName)] version [$($msiInfo.ProductVersion)] ProductCode [$productCode]"
 
@@ -52,26 +64,28 @@ Try {
         Write-InstallLog "Installer returned 3010 (reboot required, suppressed)." -Level 'WARN'
     }
 
-    [String]$key64 = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$productCode"
-    [String]$key32 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\$productCode"
-    If (-not (Test-Path -LiteralPath $key64) -and -not (Test-Path -LiteralPath $key32)) {
-        Throw "Installer returned [$($result.ExitCode)] but the product is not registered. See MSI log: [$msiLogFile]"
-    }
+    [String]$realKey32 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\$realCode"
+    [String]$realKey64 = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$realCode"
+    [DateTime]$startTime = Get-Date
+    [DateTime]$deadline = $startTime.AddMinutes(15)
+    Write-InstallLog "setup.msi started the DriveWizard installer in the background. Waiting for it to finish."
 
-    $signature = Get-AuthenticodeSignature -LiteralPath $driverCat
-    $signer = $signature.SignerCertificate
-    If (-not $signer) {
-        Throw "Could not read the signer from: [$driverCat]. Status: [$($signature.Status)]"
+    While ($true) {
+        $running = Get-Process -Name $realCode, 'x64DPInst' -ErrorAction SilentlyContinue
+        If (-not $running) {
+            If (((Test-Path -LiteralPath $realKey32) -or (Test-Path -LiteralPath $realKey64)) -and (Test-Path -LiteralPath $appExe -PathType Leaf)) {
+                Break
+            }
+            If ((Get-Date) -gt $startTime.AddMinutes(2)) {
+                Throw "The DriveWizard installer stopped but DriveWizard iQpump is not installed. See MSI log: [$msiLogFile]"
+            }
+        }
+        If ((Get-Date) -gt $deadline) {
+            Throw "The DriveWizard installer did not finish within 15 minutes. It may be waiting on a prompt."
+        }
+        Start-Sleep -Seconds 5
     }
-    Write-InstallLog "Driver signer: [$($signer.Subject)] thumbprint [$($signer.Thumbprint)] status [$($signature.Status)]"
-
-    If ($signer.Subject -like '*Yaskawa*') {
-        Write-InstallLog "Adding the driver certificate to TrustedPublisher."
-        $store = New-Object -TypeName System.Security.Cryptography.X509Certificates.X509Store -ArgumentList 'TrustedPublisher', 'LocalMachine'
-        $store.Open('ReadWrite')
-        $store.Add($signer)
-        $store.Close()
-    }
+    Write-InstallLog "DriveWizard iQpump is installed: [$appExe]"
 
     [String]$driverArgs = "/add-driver `"$driverInf`" /install"
     Write-InstallLog "Launching: [pnputil.exe] $driverArgs"
