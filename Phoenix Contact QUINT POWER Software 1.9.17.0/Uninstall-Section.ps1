@@ -46,6 +46,34 @@ Try {
         Write-UninstallLog "Uninstall returned 3010 (reboot required, suppressed)." -Level 'WARN'
     }
 
+    $driverApps = Get-ADTApplication -Name 'Windows Driver Package - Elatec' -NameMatch 'Contains'
+    ForEach ($driverApp in $driverApps) {
+        If ("$($driverApp.UninstallString)" -match '^"?(.+?\.exe)"?\s+(.+)$') {
+            [String]$driverFile = $Matches[1]
+            [String]$driverArgs = "$($Matches[2].Trim()) /S"
+            Write-UninstallLog "Removing [$($driverApp.DisplayName)]: [$driverFile] $driverArgs"
+            $driverResult = Start-ADTProcess -FilePath $driverFile -ArgumentList $driverArgs -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
+            Write-UninstallLog "Driver package exit code: [$($driverResult.ExitCode)]"
+        }
+    }
+
+    $driverBlocks = (& pnputil.exe /enum-drivers | Out-String) -split '\r?\n\s*\r?\n' | Where-Object { $_ -match 'Provider Name:\s+Elatec' }
+    If (-not $driverBlocks) {
+        Write-UninstallLog "No Elatec driver left in the driver store."
+    }
+
+    ForEach ($driverBlock in $driverBlocks) {
+        If ($driverBlock -match 'Published Name:\s+(oem\d+\.inf)') {
+            [String]$driverInf = $Matches[1]
+            Write-UninstallLog "Removing Elatec driver: [$driverInf]"
+            $driverResult = Start-ADTProcess -FilePath 'pnputil.exe' -ArgumentList "/delete-driver $driverInf /uninstall" -WindowStyle Hidden -PassThru -IgnoreExitCodes '*'
+            Write-UninstallLog "pnputil exit code: [$($driverResult.ExitCode)]"
+            If ($driverResult.ExitCode -notin 0, 3010) {
+                Throw "Could not remove driver [$driverInf]. Exit code: [$($driverResult.ExitCode)]"
+            }
+        }
+    }
+
     Write-UninstallLog "Removing branding key: [$brandKey]"
     Remove-ADTRegistryKey -Key $brandKey
 
