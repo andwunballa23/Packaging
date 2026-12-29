@@ -85,13 +85,20 @@ main>section{margin-bottom:clamp(64px,10vw,140px)}
 
 <style>
 .bn{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:36px}.bn .tile{grid-column:span 6}.bn h3{font-size:28px}.bn p,.bn dl{margin:12px 0 0}
-.cap{background:var(--orange);grid-row:span 2}.cap strong{display:block;font-size:clamp(130px,21vw,290px);line-height:.8;letter-spacing:-.08em;font-weight:800;margin:34px 0 26px -.04em}.cap p{font-size:18px}
+.bn .cap{background:var(--orange);grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px)}.cap h3{max-width:12em}
+.est{display:flex;flex-wrap:wrap;gap:8px 44px;margin:22px 0 6px}.est p{margin:0;font-weight:600;font-size:18px}.est strong{display:block;font-size:clamp(72px,9vw,132px);line-height:.95;letter-spacing:-.06em;font-weight:800}
+.cap table{width:100%;border-collapse:collapse}.cap th,.cap td{text-align:right;vertical-align:top;padding:9px 0 9px 14px;border-bottom:1px solid #06162b40;font-variant-numeric:tabular-nums}.cap th:first-child,.cap td:first-child{text-align:left;padding-left:0}.cap thead th,.cap tfoot td{font-weight:800;border-bottom:2px solid var(--ink)}.cap small{display:block;font-size:14px}.cap ul{margin:6px 0 0;padding-left:20px}.cap li{margin-bottom:4px}
 .exc{background:var(--blue);color:#fff}.kno{background:var(--green)}
 .exc dl,.kno dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}dt{font-weight:800;font-size:19px;letter-spacing:-.02em}dd{margin:2px 0 0;font-size:15px;line-height:1.35}
-@media(max-width:860px){.bn .tile{grid-column:1/-1}}@media(max-width:460px){.exc dl,.kno dl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.bn .tile{grid-column:1/-1}.bn .cap{grid-template-columns:minmax(0,1fr)}}@media(max-width:460px){.exc dl,.kno dl{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="w"><h2>What runs across every phase</h2><div class="bn">
-<div class="tile cap"><h3>Capacity management</h3><strong>13</strong><p><b>credits per 100 agent flow actions</b>, and 5 per agent action, at Microsoft's published rates.</p><p>Every workflow action uses Copilot Studio capacity. Event-triggered runs are billed and get blocked when capacity runs out. Packaging means frequent automated runs, so monitor it.</p></div>
+<div class="tile cap"><div><h3>Capacity management: estimated cost per package</h3><div class="est"><p><strong>~$2</strong>Clean package</p><p><strong>~$6</strong>Difficult package</p></div>
+<p><b>These are estimates.</b> The rates are Microsoft's. How much each package uses is a guess until real packages have run.</p>
+<p>About <b>$65 a month</b> for 25 packages, with 5 of them difficult. That's pay-as-you-go, at $0.01 per credit.</p>
+<p>Every workflow action uses Copilot Studio capacity. Event-triggered runs are billed and get blocked when capacity runs out, so monitor it.</p></div>
+<div><table><thead><tr><th>Estimated credits</th><th>Clean</th><th>Difficult</th></tr></thead><tbody><tr><td>Workflow steps<small>150 clean, 400 difficult</small></td><td>20</td><td>52</td></tr><tr><td>Agent actions<small>10 clean, 30 difficult</small></td><td>50</td><td>150</td></tr><tr><td>Agent answers<small>5 clean, 15 difficult</small></td><td>10</td><td>30</td></tr><tr><td>SharePoint knowledge lookups<small>5 clean, 15 difficult</small></td><td>50</td><td>150</td></tr><tr><td>AI writing the PSADT script and reading logs<small>30k tokens clean, 150k difficult</small></td><td>45</td><td>225</td></tr></tbody><tfoot><tr><td>Estimated total</td><td>175</td><td>607</td></tr></tfoot></table>
+<p><b>What could run it up</b></p><ul><li>A reasoning model takes a difficult package to about $19. A standard model keeps it near $6.</li><li>A trigger that checks for requests every minute costs about $56 a month, even with nothing to package.</li><li>Every retry adds credits, so set a limit.</li></ul><p>Azure Automation and the Windows packaging machine are not included.</p></div></div>
 <div class="tile exc"><h3>Exception handling agent</h3><p>One connected agent takes failure signals from all stages, searches the knowledge base for a fix, then makes one of three calls.</p><dl><div><dt>Retry</dt><dd>Run the stage again</dd></div><div><dt>Escalate</dt><dd>Hand it to a person</dd></div><div><dt>Terminate</dt><dd>Stop the run</dd></div></dl></div>
 <div class="tile kno"><h3>Knowledge layering</h3><p>Three places, split by what they hold.</p><dl><div><dt>SharePoint</dt><dd>Packaging rules and templates</dd></div><div><dt>Dataverse</dt><dd>Historical cases and failure patterns</dd></div><div><dt>Custom connectors</dt><dd>External specifications</dd></div></dl></div></div></section>
 
