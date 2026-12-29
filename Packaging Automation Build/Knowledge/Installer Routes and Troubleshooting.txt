@@ -1,0 +1,74 @@
+INSTALLER ROUTES AND TROUBLESHOOTING
+Used by the Exception agent. Based on PackageFoundry by Biggoan1 and the packaging team's own packages.
+
+PART 1. ROUTES
+
+Msi
+Silent: /qn ALLUSERS=1 REBOOT=ReallySuppress
+The package adds the log path by itself. Extra MSI properties go in the same line, like LICENSEACCEPTED=1.
+
+InstallShieldMsi (a setup.exe with an MSI inside)
+Silent: /S /v"/qn ALLUSERS=1 REBOOT=ReallySuppress /L*v {LOG}"
+There is no space between /v and the quote. A space there makes it fail.
+
+InstallShieldScript (InstallShield that runs its own script)
+How to tell: there is a setup.inx file, or setup.ini has ScriptDriven=1, or the InstallShieldMsi switch gives result code -3.
+With a response file: /s /f1"{FILES}\setup.iss" /f2"{LOG}"
+With no response file: change Route to InstallShieldScript. The packaging machine tries to pull out the inner MSI and package that.
+Do not keep trying switches on setup.exe after result code -3.
+
+Inno
+Silent: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG="{LOG}"
+
+Nsis
+Silent: /S with a capital S. NSIS does not write a log.
+
+Burn (WiX bundle)
+Silent: /quiet /norestart /log "{LOG}"
+
+CustomExe (anything else)
+Look for a readme, a silent.bat, an install.cmd or notes at the top of an ini file in the source files. Vendors often write the silent command there.
+Known example: SEL AcSELerator QuickSet uses S SEL5030ALL AGREEEULA AGREEEAR
+Squirrel installers use --silent.
+If there is no written proof of a silent switch, hand it off.
+
+PART 2. CODES FROM THE PACKAGING MACHINE
+
+NoSilentSwitch: the EXE is not a known type. Set SilentArguments if there is proof of the switch. If not, hand it off.
+MissingDetails: the installer does not say its name, vendor or version. Take them from the file name, folder name or notes. If the version is not written anywhere, hand it off.
+MultipleInstallers: pick PrimaryInstaller when the others are clearly extras, like vcredist or dotnet. If the app needs several installed in order, hand it off.
+WrongRoute: the route does not fit the file. Change Route.
+ArpNameTooShort: set ArpName to the full name the app shows in Add/Remove Programs.
+UnsafeText: a value has characters that are not allowed. Send a clean version.
+ChangeNotAllowed: the field or route name was wrong. Send it again with the right name.
+TestFailed: at least one staged device failed. Use Part 3.
+ReviewRejected: the review found something wrong. Fix the field it named.
+TeamFailedIt: a person tested it and it did not work. Use their note.
+
+PART 3. INSTALL ERRORS
+
+1603: general failure. In the MSI log, find "Return value 3". The lines right above it say what really failed.
+1602: something was clicked or canceled. The install was not really silent.
+1605: tried to remove something that is not there.
+1618: another install was running. Retry with no changes, one time.
+1619: the MSI could not be opened. The file may be blocked or missing.
+1633: the installer does not support this Windows version. Hand it off.
+1638: another version is already installed. Hand it off so the team can decide about removing the old one.
+3010: worked, needs a restart. This is a pass.
+InstallShield result code -3: change Route to InstallShieldScript.
+
+0x87D00324: the install finished but SCCM could not detect the app. For an EXE, ArpName is usually wrong. The install log lists the new Add/Remove Programs entries. Use the exact name from there.
+"is not in Add/Remove Programs. New entries: [...]": set ArpName to the right entry from that list.
+"is not in Add/Remove Programs. New entries: []": the installer said it worked and installed nothing. The silent switch is probably wrong.
+A test that hangs until it times out: the installer is waiting on a window nobody can see. The silent switch is wrong or incomplete.
+A driver prompt or certificate prompt: the vendor's certificate has to be trusted first. Hand it off.
+Anything that needs VBScript: hand it off. Newer Windows versions are removing it.
+Bundled Oracle Java: hand it off. The team uses a different Java.
+
+PART 4. WHICH LOG SAYS WHAT
+On the test device, SCCM logs are in C:\Windows\CCM\Logs.
+AppEnforce.log: the command that ran and its exit code.
+AppDiscovery.log: whether the app was detected.
+CAS.log and DataTransferService.log: whether the files downloaded.
+PolicyAgent.log: whether the device got the deployment.
+Package logs are in C:\distrib\logs.

@@ -1,0 +1,40 @@
+PACKAGING STANDARDS
+Used by the Package Review agent.
+
+SOURCE FILES
+The packaging team is given the installer files. Packaging starts from those files.
+winget is used only for Microsoft apps.
+Vendor files are never edited.
+
+NAMES
+App name in SCCM: Vendor, product, version. Example: Acromag XT1000 Config 1.1.0
+Vendor: the company name without Inc, Corp, LLC, Ltd or GmbH.
+Product: the name a user would recognize. No version number in it, and no words like Setup, Installer or Bootstrapper.
+Version: the version of the app, not the version of the installer program.
+
+PACKAGE
+Every package uses the team's PSADT template.
+Install command: Invoke-AppDeployToolkit.exe -DeploymentType Install -DeployMode Silent
+Uninstall command: Invoke-AppDeployToolkit.exe -DeploymentType Uninstall -DeployMode Silent
+Every log goes to C:\distrib\logs.
+Desktop icons made by the installer are removed. Start Menu shortcuts stay.
+There is no rollback logic.
+A branding key is written after a good install and removed on uninstall.
+
+REBOOTS
+The installer never restarts the device.
+MSI: REBOOT=ReallySuppress, spelled with two p's.
+Exit code 3010 means it worked and needs a restart later. It counts as a pass.
+
+DETECTION
+MSI packages are detected by product code.
+EXE packages are detected by the branding key version plus an entry in Add/Remove Programs.
+
+ADD/REMOVE PROGRAMS NAME
+Uninstall removes every entry that contains this name, so it has to be specific.
+Good: XT1000, FluxDiag, AcSELerator QuickSet
+Bad: Config, Driver, Viewer, Tools, Reader
+
+DEPLOYMENT
+Every app goes to the one staged test collection. The packaging team tests it there on the assigned devices.
+The automation never deploys to any other collection.
