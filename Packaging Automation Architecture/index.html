@@ -101,16 +101,27 @@ main>section{margin-bottom:clamp(64px,10vw,140px)}
 <div><span>Delivery</span><b>Solution export/import plus workflow orchestration</b><p>Matches the standard Power Platform deployment pattern.</p></div></div></section>
 
 <style>
-.end{background:var(--blue);color:#fff;border-radius:44px 44px 0 0;padding-block:clamp(56px,8vw,110px);margin:0!important}.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:38px}.fx div{background:#fff;color:var(--ink);border-radius:28px;padding:26px}.fx h3{font-size:24px;margin-bottom:12px}.fx p{color:var(--soft)}
-@media(max-width:960px){.fx{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.fx{grid-template-columns:minmax(0,1fr)}.fx div{padding:20px}}
+.end{background:var(--blue);color:#fff;border-radius:44px 44px 0 0;padding-block:clamp(56px,8vw,110px);margin:0!important}.fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:38px}.fx div{background:#fff;color:var(--ink);border-radius:28px;padding:26px}.fx h3{font-size:24px;margin-bottom:12px}.fx p{color:var(--soft)}
+@media(max-width:620px){.fx{grid-template-columns:minmax(0,1fr)}.fx div{padding:20px}}
 </style>
 <section class="end"><div class="w"><h2>Settle these before building</h2><p class="lead">Places where the breakdown, the repo and the platform don't line up yet.</p><div class="fx">
 <div><h3>Solution export/import moves the system, not the apps</h3><p>It carries the agents and flows from one Power Platform environment to another. The packaged apps reach machines through SCCM.</p></div>
 <div><h3>Cloud flows have no built-in create ZIP action</h3><p>Zip with PowerShell on the worker, or use a third-party connector. SCCM installs from a source folder, so a ZIP is only for moving or archiving files.</p></div>
 <div><h3>Two agent labels disagree</h3><p>The staging check and verification report are listed as sub-agents, while the decision summary says connected agents. Make validation and exception handling connected. The other two can stay sub-agents.</p></div>
-<div><h3>Pick one script standard</h3><p>PackageFoundry writes one script with an <code>-Action</code> switch and uses native MSI deployment types. The current packages use PSADT v4 with separate install and uninstall sections.</p></div>
-<div><h3>Start in Standalone mode</h3><p>Full mode imports into SCCM and makes the app available to the default collection, set to All Systems in the repo's playbook. Standalone builds the package and stops there.</p></div>
-<div><h3>Swap out the lab settings</h3><p>The repo ships with its author's site code, server and share names. Its installer replaces them, but its rules need the same review before they become the knowledge base.</p></div></div></div></section></main>
+<div><h3>Start in Standalone mode</h3><p>Full mode imports into SCCM and makes the app available to the default collection, set to All Systems in the repo's playbook. Standalone builds the package and stops there.</p></div></div></div></section>
+
+<style>
+.end{padding-bottom:calc(clamp(56px,8vw,110px) + 44px)!important}
+.ck{position:relative;background:#fff;border-radius:44px 44px 0 0;margin:-44px 0 0!important;padding-block:clamp(48px,7vw,90px)}
+.ck h2{font-size:clamp(30px,4vw,48px)}#cl{list-style:none;margin:28px 0 0;padding:0;border-top:2px solid var(--ink)}
+#cl label{display:grid;grid-template-columns:26px minmax(0,4fr) minmax(0,6fr) 150px;gap:4px 18px;align-items:start;padding:14px 0;border-bottom:1px solid #dde4ed;cursor:pointer}
+#cl input{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--ink);border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+#cl input:checked{background:var(--green)}#cl input:checked::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+#cl b{font-size:18px;line-height:1.3;font-weight:800;letter-spacing:-.015em}#cl span{color:var(--soft)}#cl em{justify-self:end;font-style:normal;font-size:14px;font-weight:600;background:#e8eef6;border-radius:99px;padding:3px 12px}
+#cn{margin-top:18px;font-weight:600}
+@media(max-width:760px){#cl label{grid-template-columns:26px minmax(0,1fr)}#cl span,#cl em{grid-column:2}#cl em{justify-self:start;margin-top:4px}}
+</style>
+<section class="ck"><div class="w"><h2>What we're taking, and what it's for</h2><p class="lead">The smaller pieces going into the build. Tick each one off once it's in place.</p><ul id="cl"></ul><p id="cn" aria-live="polite"></p></div></section></main>
 
 <script src="assets/three.min.js"></script>
 <script>
@@ -133,6 +144,24 @@ const S=[
 [['p3','Phase 3: packaging','The package builds without errors.'],['p4','Phase 4: verification','The checksum does not match.'],['re','Reporting agent','Explains the failure in plain language.','bad'],['p4','Gate: fail','Delivery is blocked.'],['ex','Exception handling agent','Takes the failure and the report.','bad'],['kb','No known fix','Nothing in the past cases matches.','bad'],['ex','Decision: escalate','The run stops and a person takes over, with the report attached.','bad']]];
 $('phases').innerHTML=P.map((p,i)=>`<div class="phase"><article class="card"><h2><span>Phase ${i+1} of 5</span>${p[0]}</h2><p>${p[1]}</p>${p[2].map(c=>`<div class="c ${c[3]||''}"><i></i><div><h3>${c[1]}</h3><em>${c[0]}</em><br><span>${c[2]}</span></div></div>`).join('')}<div class="nt"><b>Context and knowledge needed</b><br><span>${p[3]}</span></div><div class="nt"><b>${p[4]}</b><br><span>${p[5]}</span></div><div class="hv"><div><b>PackageFoundry has</b>${p[6]}</div><div><b>Still to build</b>${p[7]}</div></div></article></div>`).join('');
 const pick=k=>{$('pick').innerHTML=R.map((r,i)=>`<button id="r${i}" aria-pressed="${i==k}">${r[0]}</button>`).join('');$('steps').innerHTML=R[k][1].map((s,i)=>`<li style="--i:${i}"><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');$('rn').textContent=R[k][2];R.forEach((_,i)=>$('r'+i).onclick=()=>{pick(i);$('r'+i).focus({preventScroll:true})})};pick(3);
+
+const K=[
+['pmpc','Patch My PC check','Stops us from packaging an app that is already maintained there','Phase 1'],
+['type','Installer type check','Decides which route each package takes','Phase 3'],
+['winget','winget route','Handles standard EXEs that are in the winget catalog','Phase 3'],
+['msi','MSI handling','Reads the product code, then uses it to install, uninstall and detect the app','Phase 3'],
+['ishield','InstallShield fix','Installs the inner MSI and adds back the drivers and certificates it misses','Phase 3'],
+['zip7','7-Zip extraction','Opens difficult EXEs with no silent switch so the install can be rebuilt','Phase 3'],
+['psadt','Our PSADT template','The one standard for every install and uninstall script','Phase 3'],
+['logs','Logs in C:\\distrib\\Logs','One place for every install and uninstall log, every time','Every phase'],
+['status','SCCM status check','Connects to SCCM and shows recent apps, content status and logs','Phase 4'],
+['trouble','Troubleshooting table','Tells the exception agent which log to open and the likely cause','Exception agent'],
+['sccm','SCCM commands','Create the app, distribute the content and deploy it','Phase 5'],
+['hand','Handoff files','SCCM_Commands.txt and PACKAGING_NOTES.txt give the team what they need when a package comes back to them','Phase 5']];
+{let d={};try{d=JSON.parse(localStorage.getItem('pkg-checklist'))||{}}catch(e){}
+$('cl').innerHTML=K.map(c=>`<li><label><input type="checkbox" id="ck-${c[0]}"${d[c[0]]?' checked':''}><b>${c[1]}</b><span>${c[2]}</span><em>${c[3]}</em></label></li>`).join('');
+const n=()=>$('cn').textContent=`${K.filter(c=>$('ck-'+c[0]).checked).length} of ${K.length} in place`;n();
+$('cl').onchange=()=>{K.forEach(c=>d[c[0]]=$('ck-'+c[0]).checked);try{localStorage.setItem('pkg-checklist',JSON.stringify(d))}catch(e){}n()}}
 
 /* stations: [x, z, label height, name] */
 const AT={tr:[-17,0,4.2,'Trigger'],or:[-12,0,5.6,'Orchestrator agent'],p1:[-7,0,4.6,'1 Intake'],p2:[-2,0,4.9,'2 Staging'],p3:[3,0,6,'3 Packaging'],p4:[8,0,5.3,'4 Verification'],p5:[13,0,4.4,'5 Delivery'],en:[19,0,4.6,'Target'],kb:[-9,-6.5,5,'Knowledge base'],co:[5,-6.5,3.8,'Connectors'],va:[-4.5,5.6,4.2,'Validation agents'],ex:[4,5.6,4.2,'Exception agent'],re:[10.5,5.6,4.2,'Reporting agent']};
