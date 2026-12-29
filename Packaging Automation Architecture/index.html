@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packaging automation architecture</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root{--blue:#0064d2;--deep:#00377a;--night:#001d42;--sky:#06a7e2;--orange:#ff9e15;--green:#77bc1f;--ink:#06162b;--soft:#4a5668}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.5 "Libre Franklin","Franklin Gothic Medium",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:800;line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,78px)}h2{font-size:clamp(34px,5vw,62px)}h3{font-size:20px;line-height:1.15;letter-spacing:-.015em}
+p{max-width:62ch}code{font:600 .92em ui-monospace,Consolas,monospace;white-space:nowrap}
+.w{max-width:1280px;margin-inline:auto;padding-inline:max(16px,3vw)}
+.lead{font-size:18px;margin-top:18px}
+button{font-family:inherit;font-weight:600;font-size:16px;line-height:1.2;min-height:46px;padding:10px 20px;border:0;border-radius:99px;cursor:pointer;transition:background .2s,color .2s,transform .2s}button:active{transform:scale(.95)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#world{position:relative;color:#fff;background:linear-gradient(160deg,#0a7cf5,#005cb9 55%,#00478f)}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.lb{position:absolute;left:0;top:0;padding:5px 11px;border-radius:99px;background:var(--night);color:#fff;font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap;transition:opacity .35s,background .25s,color .25s;pointer-events:none}
+.lb.on{background:#fff;color:var(--ink);z-index:2}
+#over{position:relative;margin-top:-100vh;margin-top:-100svh;pointer-events:none}#over button,#over .card{pointer-events:auto}
+#hero{height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding-block:clamp(18px,3vh,32px)}
+#hero small{display:block;font-size:15px;font-weight:600;margin-bottom:clamp(10px,2vh,18px)}#hero h1{max-width:12em;font-size:clamp(34px,4.5vw,64px)}#hero .lead{margin-top:14px}#hero .lead{max-width:27em}
+#panel{align-self:flex-end;width:min(440px,100%);background:#fff;color:var(--ink);border-radius:26px;padding:20px 22px;box-shadow:0 24px 60px #001d4255}
+#st{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15}#sx{display:block;min-height:3em;margin-top:6px;color:var(--soft)}
+#bar{height:5px;border-radius:9px;background:#dfe6ef;margin:12px 0;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:9px;transition:width .5s}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1 1 auto;padding:10px 12px;background:#e8eef6;color:var(--ink);white-space:nowrap}.row button[aria-pressed=true]{background:var(--blue);color:#fff}#pl{background:var(--orange)!important}
+.phase{min-height:135vh;display:flex;align-items:center;justify-content:flex-end;padding-block:12vh}
+.card{width:min(600px,50vw);background:#fff;color:var(--ink);border-radius:32px;padding:32px;box-shadow:0 30px 80px #001d4266}
+.card h2{font-size:clamp(32px,3.6vw,46px);color:var(--blue)}.card h2 span{display:block;font-size:17px;letter-spacing:0;color:var(--soft);font-weight:600;margin-bottom:10px;line-height:1.3}
+.card>p{margin-top:12px;font-size:18px}
+.c{display:grid;grid-template-columns:14px minmax(0,1fr);gap:14px;margin-top:18px}.c i{width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--blue)}.c.a i{background:var(--orange)}.c.k i{background:var(--green)}
+.c em{font-style:normal;color:var(--soft);font-size:14px;font-weight:600}.c div span,.nt span{color:var(--soft)}
+.nt{margin-top:18px;padding-top:16px;border-top:1px solid #dde4ed}
+.hv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.hv div{border-radius:20px;padding:16px;font-size:15px;line-height:1.4;background:var(--green)}.hv div+div{background:var(--orange)}.hv b{display:block;font-size:16px;margin-bottom:4px}
+#fb{display:none;list-style:none;padding:0;gap:8px;flex-wrap:wrap}.no #fb{display:flex}#fb li{background:var(--night);border-radius:99px;padding:8px 14px}
+@media(max-width:860px){#panel{border-radius:22px;padding:14px 16px}#st{font-size:19px}#hero .lead{display:none}#hero small{margin-bottom:12px}.row button{font-size:15px;padding:9px 8px}
+.phase{display:block;min-height:0;padding-block:62vh 20vh}.card{width:100%;padding:22px 18px;border-radius:26px}}
+@media(max-width:460px){.hv{grid-template-columns:minmax(0,1fr)}#hero h1{font-size:min(8.3vw,34px)}}
+</style>
+<section id="world"><div id="stage" role="img" aria-label="A 3D packaging plant. A conveyor carries a package from a trigger past the orchestrator agent and through five phase machines to a delivery truck. Knowledge shelves and connectors stand behind it, and three robot agents stand in front."></div>
+<div id="over"><div id="hero" class="w"><div><small>CMS Energy, proposed architecture</small><h1>Application packaging that runs itself</h1><p class="lead">Workflows run the line the same way every time. Agents read, judge and step in when something breaks.</p>
+<ol id="fb"><li>Trigger</li><li>Orchestrator agent</li><li>Intake</li><li>Staging</li><li>Packaging</li><li>Verification</li><li>Delivery</li><li>Target</li></ol></div>
+<div id="panel"><b id="st">A request comes in</b><span id="sx">Someone submits an app, or a schedule or event starts the run.</span><div id="bar"><i></i></div>
+<div class="row"><button id="s0">Clean run</button><button id="s1">Packaging fails</button><button id="s2">Test fails</button></div>
+<div class="row"><button id="pv">Back</button><button id="pl">Pause</button><button id="nx">Next</button></div></div></div>
+<div id="phases" class="w"></div></div></section>
+
+<style>
+main{position:relative;z-index:3;background:#fff;border-radius:44px 44px 0 0;margin-top:-44px;padding-block:clamp(56px,9vw,120px) 0}
+main>section{margin-bottom:clamp(64px,10vw,140px)}
+.tile{border-radius:36px;padding:clamp(22px,3vw,40px)}
+.rt{background:var(--green);margin-top:34px}#pick{display:flex;flex-wrap:wrap;gap:8px}#pick button{background:#ffffff80;color:var(--ink)}#pick button[aria-pressed=true]{background:var(--ink);color:#fff}
+#steps{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#steps li{background:#fff;border-radius:24px;padding:22px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;animation:up .55s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i)*.09s)}
+#steps b{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.025em}#steps span{color:var(--soft)}@keyframes up{from{transform:translateY(60px) rotate(3deg);opacity:0}}
+#rn{margin-top:20px;font-weight:600;font-size:18px}
+@media(max-width:860px){#steps{grid-template-columns:repeat(2,minmax(0,1fr))}#steps li{padding:16px;min-height:170px}#steps b{font-size:18px}#steps span{font-size:15px}}
+</style>
+<main><section class="w"><h2>The installer picks its own route</h2><p class="lead">The logic inside Phase 3, taken from PackageFoundry. Choose an installer.</p>
+<div class="tile rt"><div id="pick"></div><ol id="steps"></ol><p id="rn"></p></div></section>
+
+<style>
+.bg{background:var(--night);color:#fff}.bg .lead{color:#c9dcf5}
+.br{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px;margin-block:44px 34px}
+.br::before{content:"";position:absolute;left:14px;right:22%;top:12px;height:4px;border-radius:9px;background:linear-gradient(90deg,transparent 0 40%,var(--orange) 50%,transparent 60%) 0/50% 100%,#1d4a85;animation:cur 1.6s linear infinite}@keyframes cur{to{background-position:100% 0,0 0}}
+.br div{position:relative;padding-top:52px;color:#c9dcf5}.br div::before{content:"";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--sky);border:7px solid var(--night);box-shadow:0 0 0 3px var(--sky)}.br div:nth-child(n+3)::before{background:var(--orange);box-shadow:0 0 0 3px var(--orange)}
+.br b{display:block;color:#fff;font-size:22px;line-height:1.12;letter-spacing:-.02em;font-weight:800;margin-bottom:8px}
+.bg p+p{margin-top:12px;color:#c9dcf5}
+@media(max-width:860px){.br{grid-template-columns:minmax(0,1fr);gap:26px}.br::before{left:12px;right:auto;top:14px;bottom:70px;width:4px;height:auto;background:#1d4a85;animation:none}.br div{padding:0 0 0 48px}}
+</style>
+<section class="w"><div class="tile bg"><h2>From the cloud to a real Windows machine</h2><p class="lead">Added to the original breakdown. Agent flows run in the cloud. The PowerShell that builds and imports a package needs a machine that can reach the SCCM site.</p>
+<div class="br"><div><b>Agent flow</b>Phase 3 starts and sends the app name, version and file path</div><div><b>Azure Automation connector</b>"Create job" starts a runbook and can wait for it to finish</div><div><b>Hybrid worker</b>A Windows packaging machine runs the PackageFoundry PowerShell</div><div><b>SCCM site</b>Application, deployment type, content and deployment get created</div></div>
+<p>The job output goes back to the flow, so Phase 4 knows whether the package passed. A Power Automate desktop flow on the same machine is the other way to do this.</p><p>Hybrid worker jobs run as the local System account by default, so that machine needs its own rights to the source share and the SCCM site.</p></div></section>
+
+<style>
+.bn{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:36px}.bn .tile{grid-column:span 6}.bn h3{font-size:28px}.bn p,.bn dl{margin:12px 0 0}
+.cap{background:var(--orange);grid-row:span 2}.cap strong{display:block;font-size:clamp(130px,21vw,290px);line-height:.8;letter-spacing:-.08em;font-weight:800;margin:34px 0 26px -.04em}.cap p{font-size:18px}
+.exc{background:var(--blue);color:#fff}.kno{background:var(--green)}
+.exc dl,.kno dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}dt{font-weight:800;font-size:19px;letter-spacing:-.02em}dd{margin:2px 0 0;font-size:15px;line-height:1.35}
+@media(max-width:860px){.bn .tile{grid-column:1/-1}}@media(max-width:460px){.exc dl,.kno dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="w"><h2>What runs across every phase</h2><div class="bn">
+<div class="tile cap"><h3>Capacity management</h3><strong>13</strong><p><b>credits per 100 agent flow actions</b>, and 5 per agent action, at Microsoft's published rates.</p><p>Every workflow action uses Copilot Studio capacity. Event-triggered runs are billed and get blocked when capacity runs out. Packaging means frequent automated runs, so monitor it.</p></div>
+<div class="tile exc"><h3>Exception handling agent</h3><p>One connected agent takes failure signals from all stages, searches the knowledge base for a fix, then makes one of three calls.</p><dl><div><dt>Retry</dt><dd>Run the stage again</dd></div><div><dt>Escalate</dt><dd>Hand it to a person</dd></div><div><dt>Terminate</dt><dd>Stop the run</dd></div></dl></div>
+<div class="tile kno"><h3>Knowledge layering</h3><p>Three places, split by what they hold.</p><dl><div><dt>SharePoint</dt><dd>Packaging rules and templates</dd></div><div><dt>Dataverse</dt><dd>Historical cases and failure patterns</dd></div><div><dt>Custom connectors</dt><dd>External specifications</dd></div></dl></div></div></section>
+
+<style>
+.de{margin-top:30px}.de div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:8px 30px;align-items:baseline;padding:24px 0;border-top:2px solid var(--ink)}.de span{color:var(--soft);font-weight:600}.de b{font-size:clamp(22px,2.6vw,32px);line-height:1.1;letter-spacing:-.03em;font-weight:800}.de p{color:var(--soft)}
+@media(max-width:760px){.de div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="w"><h2>Architecture decisions</h2><div class="de">
+<div><span>Main chain</span><b>Workflows (Agent Flows)</b><p>Packaging is a deterministic pipeline, and workflows guarantee consistent output.</p></div>
+<div><span>Agent role</span><b>Validation, exception handling, reporting</b><p>Agents handle judgment and interpretation. Workflows handle execution.</p></div>
+<div><span>Multi-agent mode</span><b>Connected agents, not sub-agents</b><p>Validation and exception agents need their own lifecycle and reuse.</p></div>
+<div><span>Delivery</span><b>Solution export/import plus workflow orchestration</b><p>Matches the standard Power Platform deployment pattern.</p></div></div></section>
+
+<style>
+.end{background:var(--blue);color:#fff;border-radius:44px 44px 0 0;padding-block:clamp(56px,8vw,110px);margin:0!important}.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:38px}.fx div{background:#fff;color:var(--ink);border-radius:28px;padding:26px}.fx h3{font-size:24px;margin-bottom:12px}.fx p{color:var(--soft)}
+@media(max-width:960px){.fx{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.fx{grid-template-columns:minmax(0,1fr)}.fx div{padding:20px}}
+</style>
+<section class="end"><div class="w"><h2>Settle these before building</h2><p class="lead">Places where the breakdown, the repo and the platform don't line up yet.</p><div class="fx">
+<div><h3>Solution export/import moves the system, not the apps</h3><p>It carries the agents and flows from one Power Platform environment to another. The packaged apps reach machines through SCCM.</p></div>
+<div><h3>Cloud flows have no built-in create ZIP action</h3><p>Zip with PowerShell on the worker, or use a third-party connector. SCCM installs from a source folder, so a ZIP is only for moving or archiving files.</p></div>
+<div><h3>Two agent labels disagree</h3><p>The staging check and verification report are listed as sub-agents, while the decision summary says connected agents. Make validation and exception handling connected. The other two can stay sub-agents.</p></div>
+<div><h3>Pick one script standard</h3><p>PackageFoundry writes one script with an <code>-Action</code> switch and uses native MSI deployment types. The current packages use PSADT v4 with separate install and uninstall sections.</p></div>
+<div><h3>Start in Standalone mode</h3><p>Full mode imports into SCCM and makes the app available to the default collection, set to All Systems in the repo's playbook. Standalone builds the package and stops there.</p></div>
+<div><h3>Swap out the lab settings</h3><p>The repo ships with its author's site code, server and share names. Its installer replaces them, but its rules need the same review before they become the knowledge base.</p></div></div></div></section></main>
+
+<script src="assets/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P=[
+['Intake and validation','Receive packaging requests and check the input is complete and feasible.',[['Agent Flow','Request intake workflow','Triggered manually, on a schedule or by an event. Receives the packaging request parameters.'],['Connected or sub-agent','Input validation agent','Checks request fields are complete, file paths are valid and permissions are sufficient.','a'],['Knowledge source','Knowledge query','Looks up packaging specifications, dependency lists and historical failure cases.','k']],'Packaging request schema, validation rules (required fields, format constraints) and a dependency mapping table.','Key design','Fixed validation rules go in the workflow. "Is this request reasonable?" goes to the agent, which checks knowledge.','Works out the installer type. Checks the Patch My PC catalog first, so nobody packages an app that is already maintained there.','Request form, trigger and permission check.'],
+['File collection and staging','Gather every file to be packaged and build a staging manifest.',[['Agent Flow','File collection workflow','Goes through source directories and SharePoint libraries and gets file contents (Base64/binary).'],['Workflow built-in action','Manifest generation','Lists file names, content and metadata.'],['Sub-agent','Staging verification agent','Checks for missing files, duplicates and version conflicts.','a']],'File source mapping (which files belong to which component), version rules and exclusion lists.','Watch for','Get the binary content, such as with "Get file content", not just metadata. Without it the ZIP step fails.','Source folder layout for scripts, icons and content. An icon finder. 7-Zip extraction for difficult installers.','SharePoint pickup, and the manifest with duplicate and version checks.'],
+['Packaging execution','Generate a valid package file (ZIP or package format).',[['Agent Flow','ZIP creation workflow','Uses "Create ZIP file" or a Compress action to package the file array.'],['Workflow','Package naming and versioning','Generates the package name and version number from the rules.'],['Connected agent','Packaging exception agent','Handles retries for packaging failures, missing dependencies and similar problems.','a']],'Packaging format specifications (ZIP structure, directory hierarchy), version numbering rules and compression settings.','Key point','Writing a file array with "Create file" makes an invalid ZIP. Use a dedicated compression action or the Graph API.','Routes for MSI, EXE, portable and InstallShield. Install and uninstall script patterns. Logs in C:\\distrib\\Logs.','Automatic retries and the ZIP step.'],
+['Quality verification','Validate package integrity and compliance.',[['Agent Flow','Automated test workflow','Runs validation scripts: structure checks, checksum verification and dependency checks.'],['Workflow branching','Quality gate decision','Pass goes to delivery. Fail goes to exception handling.'],['Sub-agent','Verification report agent','Writes readable verification reports and explains why something failed.','a']],'Verification rule sets, a library of historical failure patterns and compliance checklists.','Reference pattern','Reuse the Power Platform Pipelines logic: run automated tests, evaluate results, decide whether to continue deployment.','Detection script rules, a content distribution check, and a troubleshooting table that names the log to open for each symptom.','The automated test run, the pass or fail gate, and the written report.'],
+['Delivery and distribution','Deliver the package to the target environment or recipient.',[['Agent Flow','Delivery workflow','Copies the package to the target path, sends notifications and updates records.'],['Connected agent','Delivery confirmation agent','Handles delivery failures, retry logic and receipt confirmation.','a'],['Workflow','Archive recording','Writes the delivery log: timestamp, recipient and package version.']],'Target environment addresses, recipient lists and delivery channel settings (email, Teams, SharePoint).','Delivery method reference','Solution export/import: export as a managed solution .zip, then import in the target environment.','Creates the SCCM application, distributes content, deploys it and refreshes machine policy. Ships SCCM_Commands.txt and PACKAGING_NOTES.txt with every package.','Notifications, receipt confirmation and the delivery log.']];
+const R=[['MSI',[['Read the product code','From the MSI property table'],['Native MSI deployment type','No script wrapped around it'],['Install with /qn','SCCM reads the exit code and handles reboots'],['Detect by product code','The version match comes with it']],'Runs as system, whether or not anyone is logged on.'],
+['Standard EXE',[['Confirm the type','Nullsoft, Inno or Burn'],['Script deployment type','winget does the install silently'],['Run as the user','winget cannot run as SYSTEM'],['Detect with winget list','Not the registry']],'Runs only when a user is logged on.'],
+['Portable or ZIP',[['Copy to Program Files','One folder per app'],['Add to machine PATH','Only if it is not there yet'],['Detect by file and version','Newer versions count too']],'Runs as system, whether or not anyone is logged on.'],
+['InstallShield',[['Skip the silent setup.exe','It fails and rolls back, even with a response file'],['Launch once, take the inner MSI','It is cached under Downloaded Installations'],['Compare the install logs','Finds drivers and certificates the MSI skips'],['Wrap it in a script','Installs the MSI, then adds what was skipped']],'Applies to InstallScript-MSI packages. Runs as system.'],
+['Difficult EXE',[['List the contents with 7-Zip','Shows the archive type and setup command'],['Extract the files','Without running the setup'],['Rebuild in PowerShell','Copy files, make shortcuts, set config'],['Escalate if it won\'t extract','The exception agent sends it to the team']],'For installers with no silent switch or with forced pop-ups. The last step is added here; the rest comes from the repo.']];
+const S=[
+[['tr','A request comes in','Someone submits an app, or a schedule or event starts the run.'],['or','The orchestrator reads it','It works out what is being asked and which workflow should start.'],['kb','It checks the rules','Packaging rules, templates and past cases come from the knowledge base.'],['or','It delegates','The decision is made. The fixed pipeline takes over.'],['p1','Phase 1: intake','The workflow checks required fields, file paths and permissions.'],['va','Validation agent','Judges the part a rule cannot: is this request reasonable?'],['p1','Request accepted','The input is complete and feasible.'],['p2','Phase 2: staging','Files are collected with their contents and listed in a manifest.'],['p3','Phase 3: packaging','The package is built, named and versioned.'],['p4','Phase 4: verification','Structure, checksum and dependency checks run.'],['re','Reporting agent','Writes the verification report in plain language.'],['p4','Gate: pass','The package moves on to delivery.'],['p5','Phase 5: delivery','Copied to the target path, with notifications and records updated.'],['en','Delivered and archived','Timestamp, recipient and version are in the log.']],
+[['tr','A request comes in','This installer is going to cause trouble.'],['or','The orchestrator delegates','Nothing looks wrong yet.'],['p1','Phase 1: intake','The request is complete.'],['p2','Phase 2: staging','Files are collected and listed.'],['p3','Phase 3: packaging fails','A dependency is missing.'],['ex','Exception handling agent','It receives the failure signal.','bad'],['kb','It looks for a known fix','Past cases and failure patterns are searched.','bad'],['ex','Decision: retry','A matching case shows how to fix it.','bad'],['p3','Phase 3: second try','The package builds.'],['p4','Phase 4: verification','All checks pass.'],['p5','Phase 5: delivery','Copied, notified, recorded.'],['en','Delivered and archived','No one had to step in.']],
+[['p3','Phase 3: packaging','The package builds without errors.'],['p4','Phase 4: verification','The checksum does not match.'],['re','Reporting agent','Explains the failure in plain language.','bad'],['p4','Gate: fail','Delivery is blocked.'],['ex','Exception handling agent','Takes the failure and the report.','bad'],['kb','No known fix','Nothing in the past cases matches.','bad'],['ex','Decision: escalate','The run stops and a person takes over, with the report attached.','bad']]];
+$('phases').innerHTML=P.map((p,i)=>`<div class="phase"><article class="card"><h2><span>Phase ${i+1} of 5</span>${p[0]}</h2><p>${p[1]}</p>${p[2].map(c=>`<div class="c ${c[3]||''}"><i></i><div><h3>${c[1]}</h3><em>${c[0]}</em><br><span>${c[2]}</span></div></div>`).join('')}<div class="nt"><b>Context and knowledge needed</b><br><span>${p[3]}</span></div><div class="nt"><b>${p[4]}</b><br><span>${p[5]}</span></div><div class="hv"><div><b>PackageFoundry has</b>${p[6]}</div><div><b>Still to build</b>${p[7]}</div></div></article></div>`).join('');
+const pick=k=>{$('pick').innerHTML=R.map((r,i)=>`<button id="r${i}" aria-pressed="${i==k}">${r[0]}</button>`).join('');$('steps').innerHTML=R[k][1].map((s,i)=>`<li style="--i:${i}"><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');$('rn').textContent=R[k][2];R.forEach((_,i)=>$('r'+i).onclick=()=>{pick(i);$('r'+i).focus({preventScroll:true})})};pick(3);
+
+/* stations: [x, z, label height, name] */
+const AT={tr:[-17,0,4.2,'Trigger'],or:[-12,0,5.6,'Orchestrator agent'],p1:[-7,0,4.6,'1 Intake'],p2:[-2,0,4.9,'2 Staging'],p3:[3,0,6,'3 Packaging'],p4:[8,0,5.3,'4 Verification'],p5:[13,0,4.4,'5 Delivery'],en:[19,0,4.6,'Target'],kb:[-9,-6.5,5,'Knowledge base'],co:[5,-6.5,3.8,'Connectors'],va:[-4.5,5.6,4.2,'Validation agents'],ex:[4,5.6,4.2,'Exception agent'],re:[10.5,5.6,4.2,'Reporting agent']};
+let onStep=()=>{};
+const boot=()=>{
+const T=THREE,stage=$('stage'),rd=new T.WebGLRenderer({antialias:true,alpha:true});
+rd.outputEncoding=T.sRGBEncoding;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;rd.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<860?1.75:2));stage.append(rd.domElement);
+const sn=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,-80,160);
+sn.add(new T.HemisphereLight(0xffffff,0x5fa8ff,.72));const sun=new T.DirectionalLight(0xfff4e2,.72);sun.position.set(-14,26,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;Object.assign(sun.shadow.camera,{left:-27,right:27,top:20,bottom:-20,near:-20,far:80});sn.add(sun);
+const M={},m=(c,o=1)=>M[c+'_'+o]||(M[c+'_'+o]=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.55,transparent:o<1,opacity:o}));
+const W='#ffffff',B='#0078f0',D='#00377a',K='#0b1624',O='#ff9e15',G='#77bc1f',Y='#06a7e2',L='#cfe3fb';
+const add=(g,geo,c,x,y,z,o)=>{const e=new T.Mesh(geo,m(c,o));e.position.set(x,y,z);e.castShadow=!o;e.receiveShadow=true;g.add(e);return e};
+const rb=(w,h,d,r=.16)=>{r=Math.min(r,w/2.2,h/2.2,d/2.2);const a=w/2-r,b=h/2-r,s=new T.Shape(),q=r*.98;s.moveTo(-a,-b);s.lineTo(a,-b);s.lineTo(a,b);s.lineTo(-a,b);s.closePath();const e=new T.ExtrudeGeometry(s,{depth:d-2*r,bevelEnabled:true,bevelThickness:r,bevelSize:q,bevelSegments:4,curveSegments:4});e.translate(0,0,-(d-2*r)/2);return e};
+const box=(g,w,h,d,c,x,y,z,r,o)=>add(g,rb(w,h,d,r),c,x,y,z,o),cyl=(g,r,h,c,x,y,z,o)=>add(g,new T.CylinderGeometry(r,r,h,40),c,x,y,z,o),grp=(x=0,y=0,z=0,p=sn)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const tick=[];
+/* ground */
+const fl=new T.Mesh(new T.PlaneGeometry(200,200),new T.ShadowMaterial({opacity:.22}));fl.rotation.x=-Math.PI/2;fl.position.y=-1;fl.receiveShadow=true;sn.add(fl);
+box(sn,43,1,18,'#2f94ff',1,-.5,0,.4);box(sn,41.6,.12,16.6,'#5cadff',1,.02,0,.06);
+/* conveyor */
+box(sn,31,.5,2.2,D,.5,.75,0,.2);box(sn,31,.12,1.7,K,.5,1.04,0,.05);[-1,1].forEach(s=>box(sn,31,.34,.2,W,.5,1.08,s*1.02,.09));for(let x=-13;x<=15;x+=3.5)[-1,1].forEach(s=>cyl(sn,.14,.7,W,x,.35,s*.75));
+const ch=[];for(let i=0;i<31;i++){const e=box(sn,.12,.03,1.4,'#3d5470',-15+i,1.11,0,.01);e.castShadow=false;ch.push(e)}tick.push(t=>ch.forEach((e,i)=>e.position.x=-14.8+((i+t*1.1)%31)));
+/* trigger: a phone */
+{const g=grp(-17,0,0);cyl(g,1.7,.5,K,0,.25,0);const s=grp(0,2.2,0,g);s.rotation.y=-.5;box(s,1.9,3.2,.35,K,0,0,0,.17);box(s,1.6,2.8,.08,W,0,0,.18,.04);box(s,1.2,.35,.08,B,0,.8,.24,.04);box(s,1.2,.2,.08,L,0,.35,.24,.04);box(s,1.2,.2,.08,L,0,.02,.24,.04);const b=box(s,1.2,.45,.12,O,0,-.75,.25,.05);tick.push(t=>b.scale.setScalar(1+.07*Math.sin(t*4)))}
+/* robots */
+const bot=(g,s=1)=>{const r=grp(0,0,0,g);r.scale.setScalar(s);r.rotation.y=-.55;box(r,1.5,1.3,1.2,O,0,1.35,0,.4);const h=grp(0,2.65,0,r);box(h,1.9,1.25,1.4,O,0,0,0,.42);box(h,1.45,.72,.2,K,0,-.02,.66,.09);const ey=[-.34,.34].map(x=>{const e=add(h,new T.SphereGeometry(.14,20,16),W,x,0,.74);e.scale.z=.5;return e});cyl(h,.05,.4,W,0,.8,0);add(h,new T.SphereGeometry(.15,20,16),W,0,1.05,0);[-1,1].forEach(x=>{const a=box(r,.36,1,.4,W,x*.98,1.35,.1,.17);a.rotation.z=x*.22});cyl(r,.55,.25,W,0,.6,0);const p=Math.random()*6;tick.push(t=>{r.position.y=.12+.12*Math.sin(t*2+p);h.rotation.y=.25*Math.sin(t*.8+p);const k=(t+p)%3.6<.13?.12:1;ey.forEach(e=>e.scale.y=k)});return r};
+{const g=grp(-12,0,0);[-1,1].forEach(s=>box(g,1.1,2.9,.55,O,0,1.45,s*1.75,.2));box(g,1.6,.6,4.3,O,0,3,0,.25);const h=grp(0,2.1,0,g);const r=bot(h,.95);r.children[0].visible=false;const q=add(g,new T.TorusGeometry(1.45,.07,12,60),W,0,4.1,0);q.rotation.x=1.35;tick.push(t=>{q.rotation.z=t;q.rotation.x=1.4+.12*Math.sin(t)})}
+const bots={};['va','ex','re'].forEach(k=>{const g=grp(AT[k][0],0,AT[k][1]);cyl(g,1.35,.18,W,0,.12,0);bots[k]=bot(g)});
+{const c=box(bots.va,.12,.9,.12,K,-1.3,1.2,.7,.05);c.rotation.x=.9;const l=add(bots.va,new T.TorusGeometry(.42,.1,12,40),K,-1.3,1.9,.95);cyl(bots.va,.36,.04,L,-1.3,1.9,.95,.6).rotation.x=Math.PI/2;
+box(bots.ex,.22,1.2,.22,K,1.35,1.5,.6,.08);box(bots.ex,.75,.3,.3,W,1.35,2.15,.6,.08);
+box(bots.re,1.1,1.4,.08,W,-.05,1.35,.85,.04);[.4,.15,-.1].forEach((y,i)=>box(bots.re,i==2?.45:.75,.1,.05,B,-.05-(i==2?.15:0),1.35+y,.92,.02))}
+/* 1 scanner */
+{const g=grp(-7,0,0);[-1,1].forEach(s=>box(g,1.5,3.4,.6,W,0,1.7,s*1.75,.25));box(g,1.5,.8,4.1,W,0,3.5,0,.3);box(g,.9,.2,2.6,B,0,3.05,0,.08);box(g,.1,.5,1.6,B,-.77,3.5,0,.04);const l=box(g,.1,1.9,2.6,Y,0,2.05,0,.04,.5);tick.push(t=>l.position.x=.6*Math.sin(t*2.2))}
+/* 2 files dropping in */
+{const g=grp(-2,0,0);box(g,2.8,3,1.1,W,0,1.5,-2.1,.3);[-.8,0,.8].forEach((x,i)=>{box(g,.55,1.2,.12,[G,Y,O][i],x,3.5,-2.1,.05);box(g,.55,.8,.1,L,x,1.8,-1.52,.05)});box(g,2.8,.5,3.2,W,0,4.15,-.9,.2);const fs=[0,1,2].map(i=>{const e=box(g,.8,.08,1,[W,L,Y][i],0,3,0,.03);tick.push(t=>{const f=(t*.55+i/3)%1;e.position.set(-.7+i*.7,3.8-2.5*Math.min(1,f*1.5)**2,.05);e.rotation.z=(1-f)*.6*(i-1);e.visible=f<.85});return e})}
+/* 3 press */
+{const g=grp(3,0,0);[-1,1].forEach(a=>[-1,1].forEach(b=>cyl(g,.2,4.4,L,a*1.25,2.2,b*1.6)));box(g,3.2,1.1,4,W,0,4.6,0,.4);box(g,.1,.4,1.8,B,-1.62,4.6,0,.04);const h=grp(0,0,0,g);cyl(h,.45,1.7,L,0,4,0);box(h,2.1,.55,1.9,B,0,3.1,0,.2);tick.push(t=>{const c=(t*.6)%1;h.position.y=c<.18?-c/.18*.62:c<.3?-.62:c<.6?-.62*(1-(c-.3)/.3):0})}
+/* 4 gate with lights */
+let lamps;{const g=grp(8,0,0);[-1,1].forEach(s=>box(g,.8,3.8,.6,W,0,1.9,s*1.75,.25));box(g,.8,.7,4.1,W,0,3.9,0,.28);const p=grp(0,2.2,2.15,g);box(p,.85,1.9,.3,K,0,0,0,.14);lamps=[G,O].map((c,i)=>{const e=new T.Mesh(new T.SphereGeometry(.29,24,18),new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),emissive:new T.Color(c).convertSRGBToLinear()}));e.position.set(0,.45-i*.9,.14);e.scale.z=.5;p.add(e);return e});const sc=grp(0,0,0,g);[-.8,0,.8].forEach(z=>box(sc,.06,1.9,.05,G,0,2.3,z,.02,.65));tick.push(t=>sc.position.y=.35*Math.sin(t*3))}
+/* 5 dock */
+{const g=grp(13,0,0);box(g,2.6,2.9,1,W,.2,1.45,-2.1,.3);box(g,3,.35,4.3,B,.2,3.2,-.2,.16);cyl(g,.16,3,W,-.9,1.5,1.8);cyl(g,.16,3,W,1.4,1.5,1.8);[0,1,2].forEach(i=>{const a=box(g,.5,.08,1.2,O,2.3+i*.6,1.13,0,.03);tick.push(t=>a.scale.z=.6+.4*Math.max(0,Math.sin(t*4-i*.9)))})}
+/* truck */
+{const g=grp(19,0,0);box(g,4,3,2.9,W,-.3,2.15,0,.22);box(g,.12,2.3,2.3,K,-2.28,2.1,0,.05);box(g,3,.35,.08,B,-.3,2.6,1.46,.03);box(g,3,.35,.08,G,-.3,2.05,1.46,.03);box(g,1.6,2.1,2.7,B,2.5,1.65,0,.35);box(g,.1,.8,2.1,K,3.27,2,0,.05);box(g,.8,.7,.08,K,2.6,2.05,1.34,.04);[-1.5,2.3].forEach(x=>[-1,1].forEach(s=>{const w=cyl(g,.6,.45,K,x,.65,s*1.3);w.rotation.x=Math.PI/2;const v=cyl(g,.25,.5,W,x,.65,s*1.3);v.rotation.x=Math.PI/2}))}
+/* knowledge shelves + databases */
+{const g=grp(-9,0,-6.5);box(g,5.2,.25,1.5,W,0,.25,0,.1);[1.7,3.1].forEach(y=>box(g,5.2,.18,1.5,W,0,y,0,.08));[-2.6,2.6].forEach(x=>box(g,.22,4.3,1.5,W,x,2.2,0,.1));let q=7;const rn=()=>(q=q*16807%2147483647)/2147483647;[.4,1.8,3.2].forEach(y=>{for(let x=-2.25;x<2.2;){const w=.24+rn()*.22,h=.75+rn()*.35;box(g,w,h,1,rn()<.62?G:rn()<.5?'#4f8f0a':'#b9e27c',x+w/2,y+h/2,.12,.04);x+=w+.05}});
+const c=grp(5,0,-6.5);[-2.6,0,2.6].forEach((x,i)=>{for(let k=0;k<3;k++)cyl(c,1.05,.62,k%2?'#8fd035':G,x,.45+k*.74,0);[0,1,2].forEach(k=>{const e=add(c,new T.SphereGeometry(.1,12,10),W,x-.35,.45+k*.74,1);tick.push(t=>e.scale.setScalar((Math.sin(t*5+i*2+k)>0)?1:.45))})})}
+/* cables on the floor with current */
+const cable=(a,b)=>{const[x,z]=AT[a],[u,v]=AT[b],s=Math.sign(v),A=new T.Vector3(x,.12,s*1.9),Z=new T.Vector3(u,.12,v-s*1.2),cv=new T.CubicBezierCurve3(A,new T.Vector3(x,.12,s*3.4),new T.Vector3(u,.12,s*2.8),Z),e=new T.Mesh(new T.TubeGeometry(cv,40,.07,8),m(W));e.receiveShadow=true;sn.add(e);const p=add(sn,new T.SphereGeometry(.17,14,12),O,0,0,0),r=Math.random();tick.push(t=>{const f=(t*.3+r)%2;p.position.copy(cv.getPoint(f>1?2-f:f))})};
+[['or','kb'],['p1','kb'],['p2','co'],['p3','co'],['p4','co'],['p5','co'],['p1','va'],['p2','va'],['p2','ex'],['p3','ex'],['p4','ex'],['p4','re'],['p5','re']].forEach(c=>cable(...c));
+/* the package and the signal */
+const pk=grp(-15,1.12,0),mk=c=>{const g=grp(0,0,0,pk);box(g,1.25,1.05,1.25,c,0,.55,0,.12);box(g,.28,1.08,1.28,W,0,.55,0,.05);return g},good=mk(Y),bad=mk(O),loose=grp(0,0,0,pk);[0,1,2,3].forEach(i=>{const e=box(loose,.85,.1,1.05,[W,Y,W,L][i],(i%2-.5)*.14,.08+i*.13,0,.04);e.rotation.y=(i-1.5)*.13});
+const sig=grp(0,0,0);const so=add(sig,new T.IcosahedronGeometry(.42,1),O,0,0,0),sr=add(sig,new T.TorusGeometry(.72,.05,10,40),W,0,0,0);tick.push(t=>{so.rotation.y=t*3;sr.rotation.set(t*2,t*3,0)});sig.visible=false;
+/* labels */
+const lb={};for(const k in AT){const e=document.createElement('div');e.className='lb';e.textContent=AT[k][3];stage.append(e);lb[k]=e}
+/* camera */
+const dir=new T.Vector3(-.52,.62,.8).normalize();cam.position.copy(dir.clone().multiplyScalar(40));cam.lookAt(0,0,0);cam.updateMatrixWorld();const rt=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,0),up=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+let VW=1,VH=1,small=false;const C={x:0,y:0,h:12},uv=(x,y,z)=>{const v=new T.Vector3(x,y,z);return[v.dot(rt),v.dot(up)]};
+const aim=(k,h,fx,fy)=>{const[x,z,H]=AT[k],q=uv(x,H*.42,z);return{h,x:q[0]-fx*h*VW/VH,y:q[1]-fy*h}};
+const all=()=>{const c=[[-20,0,8],[-20,0,-8],[22,0,8],[22,0,-8],[-17,5,0],[19,5,0],[-9,5,-7]].map(p=>uv(...p)),X=c.map(p=>p[0]),Q=c.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Q),y1=Math.max(...Q),a=VW/VH;const h=Math.max((x1-x0)/2/a,(y1-y0)/2)*1.02;return{h,x:(x0+x1)/2,y:(y0+y1)/2+h*.1}};
+let act='tr',prev='tr',pX=-15,tX=-15,state='files',sigT=9,shake=0,phase=-1,vis=true;const secs=[...document.querySelectorAll('.phase')];
+const goal=()=>phase>=0?(small?aim('p'+(phase+1),6.6,0,.12):aim('p'+(phase+1),5.6,-.46,.02)):small?aim(act,11,0,.12):all();
+onStep=(id,pv,st,jump)=>{act=id;prev=pv||id;state=st;const on='tr or p1 p2 p3 p4 p5 en'.includes(id);if(on){tX=id=='tr'?-14.6:id=='en'?16.6:AT[id][0];if(jump)pX=tX}sigT=!on&&!jump||('kb ex re va'.includes(prev)&&prev!=id&&on)?0:9;lamps.forEach((l,i)=>l.material.emissiveIntensity=(st=='bad')==(i==1)?.75:.02);for(const k in lb)lb[k].classList.toggle('on',k==id)};
+const size=()=>{VW=stage.clientWidth;VH=stage.clientHeight;small=VW<=860;rd.setSize(VW,VH,false);Object.assign(C,goal())};const ro=new ResizeObserver(size);ro.observe(stage);size();
+const v3=new T.Vector3();let last=0,tt=0;
+const frame=ms=>{const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(!calm)tt+=dt;
+const mid=VH*.62;let ph=-1;secs.forEach((s,i)=>{const r=s.getBoundingClientRect();if(r.top<mid)ph=i});phase=ph;
+tick.forEach(f=>f(tt));const e=calm?1:1-Math.exp(-dt*3.6),g=goal();for(const k in g)C[k]+=(g[k]-C[k])*e;
+let s=state;if(phase>=0){const x=AT['p'+(phase+1)][0],f=calm?.62:(tt*.32)%1;pX=x-3+6*f;s=phase>2||(phase==2&&f>.5)?'good':'files'}else pX+=Math.max(-dt*9,Math.min(dt*9,(tX-pX)*(calm?1:Math.min(1,dt*5)))) ;
+if(calm&&phase<0)pX=tX;good.visible=s=='good';bad.visible=s=='bad';loose.visible=s=='files';pk.position.set(pX,1.12,0);pk.rotation.y=s=='bad'?.12*Math.sin(tt*22):0;pk.visible=phase>=0||act!='en'||pX<16.2;
+if(sigT<1&&phase<0){sigT+=dt*1.35;const a=AT[prev],b=AT[act],f=Math.min(1,sigT),z=f*f*(3-2*f);sig.visible=true;sig.position.set(a[0]+(b[0]-a[0])*z,3.4+2.6*Math.sin(Math.PI*z),a[1]+(b[1]-a[1])*z)}else sig.visible=false;
+cam.left=-C.h*VW/VH;cam.right=-cam.left;cam.top=C.h;cam.bottom=-C.h;cam.position.copy(dir).multiplyScalar(40).addScaledVector(rt,C.x).addScaledVector(up,C.y);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+for(const k in AT){v3.set(AT[k][0],AT[k][2]+.35,AT[k][1]).project(cam);const l=lb[k];l.style.transform=`translate(${(v3.x+1)/2*VW}px,${(1-v3.y)/2*VH}px) translate(-50%,-100%)`;l.style.opacity=phase>=0?(k=='p'+(phase+1)?1:0):small?(k==act?1:0):1}
+rd.render(sn,cam)};
+const io=new IntersectionObserver(x=>{const v=x[0].isIntersecting;if(v==vis&&last)return;vis=v;rd.setAnimationLoop(v?frame:null)});io.observe($('world'));rd.setAnimationLoop(frame);
+};
+/* the run */
+let sc=0,k=0,play=!calm,tm=0;
+const mood=()=>{const id=S[sc][k][0],t=S[sc][k][1];if(sc==0)return'or tr kb va p1 p2'.includes(id)||k<8?'files':'good';if(sc==1)return k<4?'files':k<8?'bad':'good';return k<1?'good':'bad'};
+const show=jump=>{clearTimeout(tm);const s=S[sc][k];$('st').textContent=s[1];$('sx').textContent=s[2];$('bar').firstChild.style.width=(k+1)/S[sc].length*100+'%';[0,1,2].forEach(i=>$('s'+i).setAttribute('aria-pressed',i==sc));$('pl').textContent=play?'Pause':'Play';onStep(s[0],k?S[sc][k-1][0]:null,mood(),jump||!k);if(play)tm=setTimeout(()=>{k=(k+1)%S[sc].length;show()},k==S[sc].length-1?4500:2700)};
+[0,1,2].forEach(i=>$('s'+i).onclick=()=>{sc=i;k=0;play=!calm;show()});$('pl').onclick=()=>{play=!play;show()};
+$('nx').onclick=()=>{play=false;k=(k+1)%S[sc].length;show()};$('pv').onclick=()=>{play=false;k=(k-1+S[sc].length)%S[sc].length;show()};
+try{boot()}catch(e){$('world').classList.add('no');console.warn(e)}
+show(true);
+}
+</script></body></html>
