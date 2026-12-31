@@ -96,7 +96,7 @@ main>section{margin-bottom:clamp(64px,10vw,140px)}
 
 <style>
 .bn{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:36px}.bn .tile{grid-column:span 6}.bn h3{font-size:28px}.bn p,.bn dl{margin:12px 0 0}
-.bn .cap{background:var(--orange);grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px)}.cap h3{max-width:12em}
+.bn .cap{background:var(--orange);grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px)}.cap h3{max-width:12em}.cap>div+div+div{border-top:2px solid var(--ink);padding-top:24px}.cap>div:nth-child(3) table{margin-top:14px}
 .est{display:flex;flex-wrap:wrap;gap:8px 44px;margin:22px 0 6px}.est p{margin:0;font-weight:600;font-size:18px}.est strong{display:block;font-size:clamp(72px,9vw,132px);line-height:.95;letter-spacing:-.06em;font-weight:800}
 .cap table{width:100%;border-collapse:collapse}.cap th,.cap td{text-align:right;vertical-align:top;padding:9px 0 9px 14px;border-bottom:1px solid #06162b40;font-variant-numeric:tabular-nums}.cap th:first-child,.cap td:first-child{text-align:left;padding-left:0}.cap thead th,.cap tfoot td{font-weight:800;border-bottom:2px solid var(--ink)}.cap small{display:block;font-size:14px}.cap ul{margin:6px 0 0;padding-left:20px}.cap li{margin-bottom:4px}
 .exc{background:var(--blue);color:#fff}.kno{background:var(--green)}
@@ -104,12 +104,26 @@ main>section{margin-bottom:clamp(64px,10vw,140px)}
 @media(max-width:860px){.bn .tile{grid-column:1/-1}.bn .cap{grid-template-columns:minmax(0,1fr)}}@media(max-width:460px){.exc dl,.kno dl{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="w"><h2>What runs across every phase</h2><div class="bn">
-<div class="tile cap"><div><h3>Capacity management: estimated cost per package</h3><div class="est"><p><strong>~$2</strong>Difficulty: Easy</p><p><strong>~$6</strong>Difficulty: Complex</p></div>
-<p><b>These are estimates.</b> The rates are Microsoft's. How much each package uses is a guess, and we won't have exact numbers until the system is fully built.</p>
-<p>About <b>$65 a month</b> for 25 packages, with 5 of them complex. That's pay-as-you-go, at $0.01 per credit.</p>
-<p>Every workflow action uses Copilot Studio capacity. Event-triggered runs are billed and get blocked when capacity runs out, so monitor it.</p></div>
-<div><table><thead><tr><th>Estimated credits</th><th>Easy</th><th>Complex</th></tr></thead><tbody><tr><td>Workflow steps<small>150 easy, 400 complex</small></td><td>20</td><td>52</td></tr><tr><td>Agent actions<small>10 easy, 30 complex</small></td><td>50</td><td>150</td></tr><tr><td>Agent answers<small>5 easy, 15 complex</small></td><td>10</td><td>30</td></tr><tr><td>Knowledge lookups<small>5 easy, 15 complex</small></td><td>50</td><td>150</td></tr><tr><td>AI reviewing packages and reading logs<small>30k tokens easy, 150k complex</small></td><td>45</td><td>225</td></tr></tbody><tfoot><tr><td>Estimated total</td><td>175</td><td>607</td></tr></tfoot></table>
-<p><b>What could run it up</b></p><ul><li>A reasoning model takes a complex package to about $19. A standard model keeps it near $6.</li><li>A flow that runs every minute costs about $56 a month, even with nothing to package. The main flow only starts when a package is queued.</li><li>Every retry adds credits, so the limit is 3.</li></ul><p>Azure Automation and the Windows packaging machine are not included.</p></div></div>
+<div class="tile cap"><div><h3>What the whole thing costs</h3><div class="est"><p><strong>~$330</strong>a month for 25 packages, everything included</p></div>
+<p>That's about <b>$4,000 a year</b>, or about <b>$13 a package</b>.</p>
+<p><b>This is an estimate.</b> The prices are public list prices. How much we use is a guess until the system is fully built, so there's a 25% cushion in the total.</p>
+<p>If the packaging machine runs on a server we already have, there's no new bill for it and the total drops to about <b>$130 a month</b>.</p>
+<p>At 50 packages a month, it's about <b>$440</b>.</p></div>
+<div><table><thead><tr><th>Every month</th><th>Cost</th></tr></thead><tbody>
+<tr><td>AI and flows for 25 packages<small>20 easy, 5 complex</small></td><td>$65</td></tr>
+<tr><td>Checking the test devices<small>Every 4 hours, about 3 days a package</small></td><td>$25</td></tr>
+<tr><td>Testing our own changes<small>In the dev and test environments</small></td><td>$10</td></tr>
+<tr><td>Azure Automation<small>About 1,150 minutes. The first 500 are free</small></td><td>$2</td></tr>
+<tr><td>Packaging machine<small>Windows server in Azure, on all the time, with its disk</small></td><td>$160</td></tr>
+<tr><td>Azure Arc connection</td><td>$0</td></tr>
+<tr><td>Dataverse storage<small>Copilot Studio comes with 15 GB</small></td><td>$0</td></tr>
+<tr><td>Copilot Studio licenses<small>The maker license is free, and agent flows don't need one per person</small></td><td>$0</td></tr>
+<tr><td>PSADT, 7-Zip, winget and the Patch My PC list</td><td>$0</td></tr>
+<tr><td>25% cushion<small>Retries, backups and anything we missed</small></td><td>$66</td></tr>
+</tbody><tfoot><tr><td>Total</td><td>$328</td></tr></tfoot></table>
+<p>SCCM, Teams and Windows on the test devices aren't listed because we already pay for them.</p></div>
+<div><h3>Where the $65 comes from</h3><p>Easy packages use about <b>$2</b> of AI and flows. Complex ones use about <b>$6</b>. It's all billed in Copilot Credits at $0.01 each.</p><table><thead><tr><th>Estimated credits</th><th>Easy</th><th>Complex</th></tr></thead><tbody><tr><td>Workflow steps<small>150 easy, 400 complex</small></td><td>20</td><td>52</td></tr><tr><td>Agent actions<small>10 easy, 30 complex</small></td><td>50</td><td>150</td></tr><tr><td>Agent answers<small>5 easy, 15 complex</small></td><td>10</td><td>30</td></tr><tr><td>Knowledge lookups<small>5 easy, 15 complex</small></td><td>50</td><td>150</td></tr><tr><td>AI reviewing packages and reading logs<small>30k tokens easy, 150k complex</small></td><td>45</td><td>225</td></tr></tbody><tfoot><tr><td>Estimated total</td><td>175</td><td>607</td></tr></tfoot></table></div>
+<div><h3>What could change the total</h3><ul><li>Building and testing before launch is a one-time cost of about $250.</li><li>A reasoning model takes a complex package from about $6 to about $19. A standard model is the plan.</li><li>Every retry adds credits, so the limit is 3.</li><li>IT may add its own security tools to the packaging machine. Azure Update Manager, for example, is $5 a month on a server connected through Arc.</li><li>Pay-as-you-go fits best. A prepaid pack goes up to $250 a month on January 1, 2027, and we'd use less than half of it.</li></ul><p>If credits run out, the flows stop, so someone should keep an eye on them.</p><p><b>What isn't a bill:</b> the team's time. They still test every package and handle the ones AI can't fix.</p></div></div>
 <div class="tile exc"><h3>Exception handling agent</h3><p>One child agent handles problems from every phase. It reads the evidence, looks for a known fix, then makes one of two calls. Problems AI can't fix, like a share that is down, skip it and go straight to the team.</p><dl><div><dt>Retry</dt><dd>Send a fix and run it again, up to 3 times</dd></div><div><dt>Hand off</dt><dd>Give it to the team with the reason</dd></div></dl></div>
 <div class="tile kno"><h3>Knowledge layering</h3><p>Three places, split by what they hold.</p><dl><div><dt>Agent files</dt><dd>Packaging standards, installer routes and known fixes</dd></div><div><dt>Dataverse</dt><dd>Every package, its status and its history</dd></div><div><dt>Settings file</dt><dd>Servers, shares and the staged collection, kept on the packaging machine</dd></div></dl></div></div></section>
 
