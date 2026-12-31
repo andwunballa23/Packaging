@@ -4,6 +4,7 @@ Open **Build Guide.html** and follow it from the top. Download it first (click t
 
 | Folder | What it is |
 |---|---|
+| Access Justification.pdf | Every permission the project needs and why |
 | Worker | Scripts for the packaging machine |
 | Agents | Instructions for the three agents (also in the guide with copy buttons) |
 | Knowledge | Two files to upload to the child agents |
